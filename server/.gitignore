@@ -1,0 +1,14 @@
+node_modules/
+dist/
+uploads/
+*.log
+
+# Secrets: keep real values out of git (only .env.example is shared)
+.env
+.env.*
+!.env.example
+
+# Form submissions saved by the server (patient and visitor details)
+data/appointments.json
+data/feedbacks.json
+data/*.tmp
