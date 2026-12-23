@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/components/adminlayout.tsx","./src/pages/adminappointments.tsx","./src/pages/admindashboard.tsx","./src/pages/adminfeedback.tsx","./src/pages/adminloginpage.tsx","./src/services/api.ts","./src/services/emailservice.ts","./src/types/index.ts","./src/utils/auth.ts","./src/utils/videostorage.ts"],"version":"6.0.3"}
