@@ -70,7 +70,7 @@ export const requireAdmin = async (req: Request): Promise<AuthUser | Response> =
  * Admin credentials configured through the environment. This lets the admin
  * panel work even when MySQL is not available (disk-storage mode).
  *   ADMIN_EMAIL + ADMIN_PASSWORD_HASH (bcrypt, preferred) or ADMIN_PASSWORD
- * A development-only default exists solely when NODE_ENV=development.
+ * There is no built-in default login: without these settings, no admin can log in.
  */
 export const getEnvAdmin = (): { email: string; name: string; password?: string; hash?: string } | null => {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -79,10 +79,6 @@ export const getEnvAdmin = (): { email: string; name: string; password?: string;
   const name = process.env.ADMIN_NAME || 'Admin';
 
   if (email && (hash || password)) return { email, name, password, hash };
-
-  if (process.env.NODE_ENV === 'development') {
-    return { email: email || 'admin@kayaldental.com', name, password: 'Admin@1234' };
-  }
   return null;
 };
 

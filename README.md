@@ -8,7 +8,7 @@ copy .env.example .env    # then fill it in (optional for a first look)
 npm run dev               # http://localhost:3000
 ```
 
-Without a `.env`, `npm run dev` stores data in `data/*.json`, and you can log in to `/admin` with `admin@kayaldental.com` / `Admin@1234`. This development-only login does not exist in production.
+Without MySQL, `npm run dev` stores data in `data/*.json`. To log in to `/admin`, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` (copy `.env.example`): there is no built-in default login.
 
 | Command | What it does |
 |---|---|
