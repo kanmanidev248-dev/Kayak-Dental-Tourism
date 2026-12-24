@@ -22,8 +22,8 @@ import '@/styles/AboutPage.css';
 
 // The clinic's two doctors (same as the Team page), shown only if the server can't be reached.
 const DEMO_DOCTORS: Doctor[] = [
-  { _id: '1', name: 'Dr. V. Sahaana', qualification: 'BDS., FDS., FMC.', specialization: 'Founder · Root Canal (Fellowship)', experience: 10, image: '/assets/dr-sahaana.webp', description: 'Dental surgeon certified and root canal specialist dedicated to advanced painless endodontic treatments and comprehensive dental care.', availability: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], status: 'active', createdAt: '' },
-  { _id: '2', name: 'Dr. M.A. Fysal Yousuf', qualification: 'BDS., FDS.', specialization: 'Chief Dental Surgeon · Root Canal (Fellowship)', experience: 0, image: '', description: 'Chief dental surgeon with a fellowship in root canal treatment, focused on gentle and painless care.', availability: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], status: 'active', createdAt: '' },
+  { _id: '1', name: 'Dr. V. Sahaana', qualification: 'BDS., FDS., FMC.', specialization: 'Founder & Chief Dental Surgeon · Root Canal (Fellowship)', experience: 10, image: '/assets/dr-sahaana.webp', description: 'Dental surgeon certified and root canal specialist dedicated to advanced painless endodontic treatments and comprehensive dental care.', availability: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], status: 'active', createdAt: '' },
+  { _id: '2', name: 'Dr. M.A. Fysal Yousuf', qualification: 'BDS., FDS.', specialization: 'Dental Surgeon · Root Canal (Fellowship)', experience: 0, image: '', description: 'Dental surgeon with a fellowship in root canal treatment, focused on gentle and painless care.', availability: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], status: 'active', createdAt: '' },
 ];
 
 const AboutPage: React.FC = () => {

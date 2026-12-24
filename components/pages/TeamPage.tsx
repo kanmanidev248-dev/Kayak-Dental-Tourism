@@ -6,8 +6,8 @@ import AppointmentModal from '@/components/AppointmentModal/AppointmentModal';
 
 // The clinic's doctors, shown on this page in this order.
 const TEAM = [
-  { name: 'Dr. V. Sahaana', qualification: 'BDS., FDS., FMC.', role: 'Founder', speciality: 'Root Canal – Fellowship', image: '/assets/dr-sahaana.webp', width: 640, height: 639 },
-  { name: 'Dr. M.A. Fysal Yousuf', qualification: 'BDS., FDS.', role: 'Chief Dental Surgeon', speciality: 'Root Canal – Fellowship', image: '', width: 0, height: 0 },
+  { name: 'Dr. V. Sahaana', qualification: 'BDS., FDS., FMC.', role: 'Founder & Chief Dental Surgeon', speciality: 'Root Canal – Fellowship', image: '/assets/dr-sahaana.webp', width: 640, height: 639 },
+  { name: 'Dr. M.A. Fysal Yousuf', qualification: 'BDS., FDS.', role: 'Dental Surgeon', speciality: 'Root Canal – Fellowship', image: '', width: 0, height: 0 },
 ];
 
 const photoStyle: React.CSSProperties = { width: '100%', aspectRatio: '1 / 1', display: 'block', flexShrink: 0, background: 'linear-gradient(135deg,var(--purple-50),var(--cyan-50))' };
