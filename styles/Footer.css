@@ -334,6 +334,13 @@
   color: rgba(255,255,255,0.45);
 }
 
+/* The site-wide "p { font-size: 18px }" rule made the copyright line large; keep it small. */
+.footer__bottom p {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
 .footer__bottom-links {
   display: flex;
   gap: 1.5rem;

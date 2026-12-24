@@ -76,7 +76,8 @@ const SEARCH_DATABASE: SearchItem[] = [
 
   // Doctors
   { title: 'Dr. V.Sahaana, BDS., FDS., FMC.', category: 'Doctors', description: 'Founder & Chief Dental Surgeon, Root Canal Specialist', path: '/about', keywords: ['sahaana', 'founder', 'director', 'root canal', 'chief doctor', 'qualification'] },
-  { title: 'Our Expert Dental Team', category: 'Doctors', description: 'Meet our team of MDS specialists and surgeons', path: '/team', keywords: ['doctors', 'surgeons', 'specialists', 'dentists'] },
+  { title: 'Dr. M.A. Fysal Yousuf, BDS., FDS.', category: 'Doctors', description: 'Chief Dental Surgeon, Root Canal – Fellowship', path: '/team', keywords: ['fysal', 'yousuf', 'chief dental surgeon', 'root canal', 'doctor'] },
+  { title: 'Our Expert Dental Team', category: 'Doctors', description: 'Meet our dental surgeons and root canal specialists', path: '/team', keywords: ['doctors', 'surgeons', 'specialists', 'dentists'] },
 
   // Dental Tourism
   { title: 'Dental Tourism in India', category: 'Dental Tourism', description: 'World-class dental treatment at up to 70% lower costs', path: '/dental-tourism', keywords: ['tourism', 'international', 'travel', 'savings', 'foreigner'] },

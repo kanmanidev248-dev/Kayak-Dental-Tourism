@@ -6,8 +6,8 @@ const INITIAL_TESTIMONIALS = [
   {
     id: 1,
     _id: '1',
-    patientName: 'Kavitha Sundaram',
-    review: 'Dr. Priya and the entire KAYAL Dental team made my smile designing experience truly wonderful. The results exceeded all my expectations. Highly recommended!',
+    patientName: 'Prashansa Meyn (Odense, Denmark)',
+    review: "I visited Kayal Dental Clinic where Dr. Sahana treated me for multiple root canals, crown placements, and a tooth extraction which was absolutely painless. Before the treatment, I had serious difficulty chewing solid foods, and now I can comfortably eat any food! The entire team at Kayal Dental was extremely empathetic, welcoming, and even adjusted appointment timings to fit my vacation schedule. A heartfelt thank you to Dr. Sahana and the whole team!",
     rating: 5,
     image: '',
     status: 'active',
@@ -26,8 +26,8 @@ const INITIAL_TESTIMONIALS = [
   {
     id: 3,
     _id: '3',
-    patientName: 'Meenakshi Krishnan',
-    review: 'My son was terrified of dentists until we visited KAYAL. Dr. Karthik is amazing with kids! Now my son actually looks forward to dental check-ups.',
+    patientName: 'Tony',
+    review: "I work in Denmark and came to Kayal Dental Clinic for dental checkups and treatments after my wife had an amazing experience with Dr. Sahana. Dr. Sahana, Dr. Usha, and Dr. Bhaskar performed my root canal procedures in a very gentle and completely painless manner. We are all extremely happy with the results. I highly recommend Kayal Dental Clinic for international patients from anywhere in the world!",
     rating: 5,
     image: '',
     status: 'active',
