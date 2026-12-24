@@ -10,30 +10,10 @@
     "createdAt": "2026-09-21T12:41:39.698Z"
   },
   {
-    "id": 2,
-    "_id": "2",
-    "patientName": "Rajesh Venkat",
-    "review": "Got my dental implants done here. Absolutely pain-free procedure with state-of-the-art facilities. The doctors explain every step clearly. Very happy with the outcome.",
-    "rating": 5,
-    "image": "",
-    "status": "active",
-    "createdAt": "2026-09-21T12:41:39.698Z"
-  },
-  {
     "id": 3,
     "_id": "3",
     "patientName": "Tony",
     "review": "I work in Denmark and came to Kayal Dental Clinic for dental checkups and treatments after my wife had an amazing experience with Dr. Sahana. Dr. Sahana, Dr. Usha, and Dr. Bhaskar performed my root canal procedures in a very gentle and completely painless manner. We are all extremely happy with the results. I highly recommend Kayal Dental Clinic for international patients from anywhere in the world!",
-    "rating": 5,
-    "image": "",
-    "status": "active",
-    "createdAt": "2026-09-21T12:41:39.698Z"
-  },
-  {
-    "id": 4,
-    "_id": "4",
-    "patientName": "Suresh Babu",
-    "review": "Excellent orthodontic treatment with clear aligners. My teeth are perfectly aligned now in just 14 months. Transparent pricing and no hidden costs.",
     "rating": 5,
     "image": "",
     "status": "active",

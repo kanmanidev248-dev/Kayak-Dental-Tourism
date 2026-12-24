@@ -1,23 +1,13 @@
 import { createStore, compact } from '../store';
 import { cleanStr } from '../security';
 
-
+// Real patient reviews (also on the Testimonials page). Add more in Admin → Testimonials.
 const INITIAL_TESTIMONIALS = [
   {
     id: 1,
     _id: '1',
     patientName: 'Prashansa Meyn (Odense, Denmark)',
     review: "I visited Kayal Dental Clinic where Dr. Sahana treated me for multiple root canals, crown placements, and a tooth extraction which was absolutely painless. Before the treatment, I had serious difficulty chewing solid foods, and now I can comfortably eat any food! The entire team at Kayal Dental was extremely empathetic, welcoming, and even adjusted appointment timings to fit my vacation schedule. A heartfelt thank you to Dr. Sahana and the whole team!",
-    rating: 5,
-    image: '',
-    status: 'active',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 2,
-    _id: '2',
-    patientName: 'Rajesh Venkat',
-    review: 'Got my dental implants done here. Absolutely pain-free procedure with state-of-the-art facilities. The doctors explain every step clearly. Very happy with the outcome.',
     rating: 5,
     image: '',
     status: 'active',
@@ -33,16 +23,6 @@ const INITIAL_TESTIMONIALS = [
     status: 'active',
     createdAt: new Date().toISOString(),
   },
-  {
-    id: 4,
-    _id: '4',
-    patientName: 'Suresh Babu',
-    review: 'Excellent orthodontic treatment with clear aligners. My teeth are perfectly aligned now in just 14 months. Transparent pricing and no hidden costs.',
-    rating: 5,
-    image: '',
-    status: 'active',
-    createdAt: new Date().toISOString(),
-  }
 ];
 
 

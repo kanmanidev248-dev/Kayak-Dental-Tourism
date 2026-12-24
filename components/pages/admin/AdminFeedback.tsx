@@ -33,30 +33,7 @@ interface FeedbackItem {
   isPublishedToTestimonials?: boolean;
 }
 
-const INITIAL_DEMO_FEEDBACKS: FeedbackItem[] = [
-  {
-    _id: 'fb_demo_1',
-    name: 'Michael Hansen',
-    phone: '+45 20 12 34 56',
-    email: 'michael.hansen@example.com',
-    subject: 'Dental Tourism Consultation Inquiry',
-    message: 'Hello Kayal Dental team, I am planning a trip to Coimbatore from Denmark for dental implant treatment. Could you please share the procedure details and estimated duration?',
-    rating: 5,
-    status: 'unread',
-    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-  },
-  {
-    _id: 'fb_demo_2',
-    name: 'Marcus Tan',
-    phone: '+65 9123 4567',
-    email: 'marcus.tan@example.com',
-    subject: 'Full Mouth Rehab & Smile Makeover',
-    message: 'Hi! I would like to inquire about full mouth rehabilitation options. I will be visiting Coimbatore next month.',
-    rating: 5,
-    status: 'read',
-    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-  },
-];
+
 
 const AdminFeedback: React.FC = () => {
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
@@ -86,7 +63,7 @@ const AdminFeedback: React.FC = () => {
     try {
       const res = await feedbackAPI.getAll();
       const serverList = res.data?.data;
-      if (Array.isArray(serverList) && serverList.length > 0) {
+      if (Array.isArray(serverList)) {
         setFeedbacks(prev => {
           if (
             prev.length === serverList.length &&
@@ -115,7 +92,7 @@ const AdminFeedback: React.FC = () => {
         }
       } catch {}
     }
-    setFeedbacks(INITIAL_DEMO_FEEDBACKS);
+    setFeedbacks([]);
     syncPublishedKeys();
   };
 
