@@ -68,7 +68,7 @@ export const sendConfirmationEmail = async (raw: ContactEmailData): Promise<void
           ${serviceRow}
           ${messageRow}
         </div>
-        <p style="color: #4b5563; line-height: 1.6;">If you have any urgent queries, feel free to reach us on WhatsApp at <a href="https://wa.me/919876543210" style="color: #451271;">+91 98765 43210</a>.</p>
+        <p style="color: #4b5563; line-height: 1.6;">If you have any urgent queries, feel free to reach us on WhatsApp at <a href="https://wa.me/919361196419" style="color: #451271;">+91 93611 96419</a>.</p>
         <p style="color: #9ca3af; font-size: 12px; margin-top: 30px;">This is an automated email from Kayal Dental Tourism. Please do not reply directly to this email.</p>
       </div>
     </div>
