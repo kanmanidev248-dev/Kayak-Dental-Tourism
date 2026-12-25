@@ -4,7 +4,7 @@ dist/
 **/dist/
 .env
 **/.env
-uploads/
+/uploads/
 *.log
 .DS_Store
 
@@ -12,8 +12,7 @@ uploads/
 .env.*
 !.env.example
 
-# InMotion deployment packages
-deploy-build/
-
-# Local clone used by scripts/push-backend.ps1
-.backend-repo/
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo

@@ -1,18 +1,55 @@
 {
-  "name": "kayal-dental-care",
+  "name": "kayal-dental-tourism",
   "version": "1.0.0",
-  "description": "Kayal Dental Tourism – Full MERN Stack Website",
   "private": true,
+  "description": "Kayal Dental Tourism – Next.js website, admin panel and API (MySQL via Prisma)",
   "scripts": {
-    "dev:client": "cd client && npm run dev",
-    "dev:admin": "cd admin && npm run dev",
-    "dev:server": "cd server && npm run dev",
-    "build:client": "cd client && npm run build",
-    "build:admin": "cd admin && npm run build",
-    "build:server": "cd server && npm run build",
-    "package:inmotion": "powershell -ExecutionPolicy Bypass -File scripts/package-inmotion.ps1",
-    "push:backend": "powershell -ExecutionPolicy Bypass -File scripts/push-backend.ps1",
-    "install:all": "cd client && npm install && cd ../server && npm install && cd ../admin && npm install",
-    "seed": "cd server && npm run seed"
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "postinstall": "prisma generate",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts",
+    "db:push": "prisma db push",
+    "videos:upload": "node scripts/upload-site-videos.js public/assets --env .env.production"
+  },
+  "dependencies": {
+    "@emailjs/browser": "^4.4.1",
+    "@hookform/resolvers": "^5.9.1",
+    "@prisma/client": "6.19.3",
+    "axios": "^1.20.0",
+    "bcryptjs": "^2.4.3",
+    "busboy": "^1.6.0",
+    "cloudinary": "^2.11.0",
+    "framer-motion": "^13.1.1",
+    "jsonwebtoken": "^9.0.2",
+    "libphonenumber-js": "^1.13.17",
+    "lucide-react": "^1.34.0",
+    "next": "^16.5.3",
+    "nodemailer": "^8.0.7",
+    "prisma": "6.19.3",
+    "react": "^19.2.8",
+    "react-datepicker": "^9.1.0",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.86.0",
+    "react-hot-toast": "^2.6.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/busboy": "^1.5.5",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/node": "^24.13.3",
+    "@types/nodemailer": "^8.0.0",
+    "@types/react": "^19.2.18",
+    "@types/react-datepicker": "^6.2.0",
+    "@types/react-dom": "^19.2.4",
+    "oxlint": "^1.79.0",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.2"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }
