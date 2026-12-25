@@ -301,7 +301,7 @@ const AdminFeedback: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="desktop-table-container">
+              <div className="desktop-table-container desktop-table-container--wide">
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.86rem' }}>
                   <thead>
                     <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid var(--gray-200)', color: '#451271', fontWeight: 700 }}>
@@ -472,7 +472,7 @@ const AdminFeedback: React.FC = () => {
               </div>
 
               {/* Mobile Card View (Zero Horizontal Scroll!) */}
-              <div className="mobile-cards-container">
+              <div className="mobile-cards-container mobile-cards-container--wide">
                 {filteredFeedbacks.map((item) => (
                   <div key={item._id} className="admin-mobile-card">
                     {/* Header: Patient Name, New Badge, Star Rating & Date */}

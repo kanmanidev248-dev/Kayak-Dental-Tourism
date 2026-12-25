@@ -600,7 +600,7 @@ const AdminAppointments: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="desktop-table-container">
+              <div className="desktop-table-container desktop-table-container--wide">
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ background: 'var(--gray-50)', borderBottom: '1px solid var(--gray-200)' }}>
@@ -785,7 +785,7 @@ const AdminAppointments: React.FC = () => {
             </div>
 
               {/* Mobile Card View (Zero Horizontal Scroll!) */}
-              <div className="mobile-cards-container">
+              <div className="mobile-cards-container mobile-cards-container--wide">
                 {filtered.map((appt) => {
                   const atts = parseAttachments(appt.attachments);
                   const firstImg = atts.find(isImageFile);

@@ -162,7 +162,7 @@ const AdminDoctors: React.FC = () => {
               <h3 className="admin-card__title">{doc.name}</h3>
               <p className="admin-card__meta">{doc.specialization || '—'}</p>
               <p className="admin-card__muted">
-                {[doc.qualification, `${doc.experience || 0} yrs experience`].filter(Boolean).join(' · ')}
+                {[doc.qualification, Number(doc.experience) > 0 ? `${doc.experience} yrs experience` : ''].filter(Boolean).join(' · ')}
               </p>
               <div className="admin-day-chips" aria-label="Available days">
                 {(doc.availability || []).map((d) => <span key={d} className="admin-day-chip">{d.slice(0, 3)}</span>)}

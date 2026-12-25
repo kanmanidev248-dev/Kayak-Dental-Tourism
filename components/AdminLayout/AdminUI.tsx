@@ -82,7 +82,7 @@ export const AdminModal: React.FC<ModalProps> = ({ title, onClose, children, foo
   }, [onClose]);
 
   return (
-    <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modal-overlay admin-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`admin-modal ${wide ? 'admin-modal--wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="admin-modal__header">
           <h2 className="admin-modal__title">{title}</h2>

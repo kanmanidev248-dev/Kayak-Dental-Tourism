@@ -274,10 +274,32 @@ input[type="file"].admin-input { height: auto; padding: 0.5rem; font-size: 0.82r
   .admin-page-header__actions { width: 100%; }
   .admin-page-header__actions .admin-btn { flex: 1; }
   .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
-  .admin-modal { max-height: 100dvh; border-radius: 16px 16px 0 0; align-self: flex-end; }
+  .admin-modal-overlay { padding: 0.75rem 0 0; }
+  .admin-modal { max-height: calc(100dvh - 0.75rem); border-radius: 16px 16px 0 0; align-self: flex-end; }
   .admin-modal__body,
   .admin-modal__header,
   .admin-modal__footer { padding-left: 1rem; padding-right: 1rem; }
   .admin-modal__footer .admin-btn { flex: 1; }
   .admin-input { font-size: 16px; }
+
+  /* Phones: table rows stack, so status and Edit/Delete stay on screen (no sideways scrolling).
+     Row = name (full width), then duration | actions, then the website toggle. */
+  .admin-table { min-width: 0; }
+  .admin-table,
+  .admin-table tbody { display: block; }
+  .admin-table thead { display: none; }
+  .admin-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 1rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .admin-table tr:last-child { border-bottom: none; }
+  .admin-table td { display: block; padding: 0; border: none; }
+  .admin-table td:first-child { grid-column: 1 / -1; }
+  .admin-table td:nth-child(2),
+  .admin-table td:nth-child(3) { grid-column: 1; }
+  .admin-table td:nth-child(4) { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
+  .admin-table td:nth-child(2) { white-space: normal !important; font-size: 0.8rem; color: #6b7280; }
 }

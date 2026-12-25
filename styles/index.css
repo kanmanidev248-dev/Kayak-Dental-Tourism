@@ -390,6 +390,11 @@ h1, .hero__heading {
 .mt-4 { margin-top: 1rem; }
 .mb-2 { margin-bottom: 0.5rem; }
 .mb-4 { margin-bottom: 1rem; }
+.mb-8 { margin-bottom: 2rem; }
+.mb-12 { margin-bottom: 3rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.max-w-2xl { max-width: 42rem; }
+.opacity-90 { opacity: 0.9; }
 
 /* ===================== SCROLLBAR ===================== */
 ::-webkit-scrollbar { width: 6px; }
@@ -1424,3 +1429,24 @@ a.btn .lucide-arrow-left,
 @media (max-width: 560px) {
   .team-why-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Shared by the website and the admin panel ──
+   Kept here (loaded on every page) because Next.js only loads each page's own stylesheets:
+   admin popups and spinners must not depend on a website component's CSS. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease;
+}
+@media (max-width: 600px) {
+  .modal-overlay { padding: 0.75rem; }
+}
+.spin { animation: appt-spin 0.9s linear infinite; }
+@keyframes appt-spin { to { transform: rotate(360deg); } }

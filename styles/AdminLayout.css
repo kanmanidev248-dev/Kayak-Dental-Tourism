@@ -135,6 +135,7 @@
 /* ─── MAIN ─── */
 .admin-main {
   flex: 1;
+  min-width: 0; /* let wide tables and tab rows scroll inside instead of widening the page */
   margin-left: 260px;
   display: flex;
   flex-direction: column;
@@ -220,6 +221,19 @@
   }
   .admin-content {
     padding: 1rem 0.75rem !important;
+  }
+}
+
+/* Bookings and Feedback have wide tables (8 columns) that only fit on very wide screens.
+   Below 1600px they show as cards, in as many columns as fit, instead of a cut-off table. */
+@media (max-width: 1599px) {
+  .desktop-table-container--wide {
+    display: none !important;
+  }
+  .mobile-cards-container--wide {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    align-items: start;
   }
 }
 
