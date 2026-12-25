@@ -37,7 +37,7 @@ Create the tables: hPanel → **Databases** → **phpMyAdmin** → select the da
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`): the admin login
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `CLINIC_EMAIL`: for patient emails
    - Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
-   - `NEXT_PUBLIC_SITE_URL=https://kayaldentalcare.com`
+   - `NEXT_PUBLIC_SITE_URL=https://kayaldentalcare.com`: one address only (not a comma-separated list). The website and API share this address, so no CORS or extra origins are needed.
 4. Connect the domain `kayaldentalcare.com` (and `www.kayaldentalcare.com`) to the app and deploy.
 
 On its first start against the empty database, the app creates the admin user from `ADMIN_EMAIL`/`ADMIN_PASSWORD` and imports the doctors, services, FAQs and testimonials from `data/*.json`.

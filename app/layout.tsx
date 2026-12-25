@@ -2,8 +2,31 @@ import type { Metadata, Viewport } from 'next';
 import Providers from '@/app/providers';
 import '@/styles/index.css';
 
+const DEFAULT_SITE_URL = 'https://kayaldentalcare.com';
+
+/**
+ * The site's public address, for absolute links in page metadata. NEXT_PUBLIC_SITE_URL
+ * should be one URL, but a comma- or space-separated list is tolerated: the first real
+ * (non-localhost) http(s) address wins. An invalid value never breaks the build.
+ */
+const siteUrl = (): URL => {
+  const urls = (process.env.NEXT_PUBLIC_SITE_URL || '')
+    .split(/[\s,]+/)
+    .map((entry) => {
+      try {
+        const url = new URL(entry);
+        return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+      } catch {
+        return null;
+      }
+    })
+    .filter((url): url is URL => url !== null);
+  const isLocal = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  return urls.find((url) => !isLocal(url)) ?? urls[0] ?? new URL(DEFAULT_SITE_URL);
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://kayaldentalcare.com'),
+  metadataBase: siteUrl(),
   title: {
     default: 'Kayal Dental Tourism | Trusted Dental Clinic in Coimbatore',
     template: '%s | Kayal Dental Tourism',
