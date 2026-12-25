@@ -15,6 +15,9 @@
   top: 0;
   left: 0;
   height: 100vh;
+  height: 100dvh; /* the visible height on phones, so the bottom (Logout) isn't under the browser bar */
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
   z-index: 100;
   transition: transform 0.3s ease;
 }

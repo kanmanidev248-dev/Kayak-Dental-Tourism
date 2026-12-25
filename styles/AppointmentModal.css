@@ -96,6 +96,12 @@
 /* Phone: country code + number in one aligned row */
 .appt-phone { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 0.5rem; }
 .appt-form__grid .appt-phone__code { padding: 0 0.35rem !important; font-size: 0.84rem !important; }
+/* Touch screens: 16px so iPhones don't zoom in when the country code is tapped */
+@media (max-width: 1024px) {
+  .appt-phone { grid-template-columns: 112px minmax(0, 1fr); }
+  .appt-form__grid .appt-phone__code,
+  .appt-form__grid .form-input { font-size: 16px !important; }
+}
 
 /* ── Merged "Preferred Date & Time" field: one box, two halves ── */
 .appt-datetime {

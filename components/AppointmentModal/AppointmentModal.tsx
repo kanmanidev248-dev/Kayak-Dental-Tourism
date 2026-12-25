@@ -369,7 +369,7 @@ const AppointmentModal: React.FC<Props> = ({ onClose, preselectedService }) => {
                     aria-invalid={!!errors.dateTime}
                   >
                     {!form.appointmentDate ? (
-                      <option value="">Select date first</option>
+                      <option value="">Pick date first</option>
                     ) : slotsLoading ? (
                       <option value="">Checking times…</option>
                     ) : freeSlots.length === 0 ? (

@@ -274,8 +274,7 @@ input[type="file"].admin-input { height: auto; padding: 0.5rem; font-size: 0.82r
   .admin-page-header__actions { width: 100%; }
   .admin-page-header__actions .admin-btn { flex: 1; }
   .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
-  .admin-modal-overlay { padding: 0.75rem 0 0; }
-  .admin-modal { max-height: calc(100dvh - 0.75rem); border-radius: 16px 16px 0 0; align-self: flex-end; }
+  .admin-modal { border-radius: 16px; }
   .admin-modal__body,
   .admin-modal__header,
   .admin-modal__footer { padding-left: 1rem; padding-right: 1rem; }

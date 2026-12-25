@@ -960,7 +960,7 @@ const AdminAppointments: React.FC = () => {
 
       {/* Patient Details & Uploaded Dental Photos Modal */}
       {selectedAppt && (
-        <div
+        <div className="modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1470,7 +1470,7 @@ const AdminAppointments: React.FC = () => {
 
       {/* Reschedule Interactive Modal */}
       {rescheduleModalAppt && (
-        <div
+        <div className="modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1605,7 +1605,7 @@ const AdminAppointments: React.FC = () => {
 
       {/* Consultation note dialog: "Send Plan" (treatment plan) or "Close" (reason) */}
       {noteModal && (
-        <div
+        <div className="modal-overlay"
           style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2100, padding: '1rem' }}
           onClick={() => setNoteModal(null)}
         >
@@ -1703,7 +1703,7 @@ const AdminAppointments: React.FC = () => {
 
       {/* Cancel Interactive Modal */}
       {cancelModalAppt && (
-        <div
+        <div className="modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
