@@ -18,7 +18,7 @@ const meta: React.CSSProperties = { color: '#6b7280', fontSize: '0.9rem', margin
 
 const Contact = () => (
   <p>
-    Kayal Dental Care, XXXV+3RW, Olymbus, Ramanathapuram, Coimbatore – 641045, Tamil Nadu, India.
+    Kayal Dental Care, 2nd floor, DHL building, 1852/2, Trichy Rd, Olymbus, Ramasamy Nagar, Ramanathapuram, Coimbatore, Tamil Nadu 641045, India.
     Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> · Phone <a href="tel:+919361196419">+91 93611 96419</a>.
   </p>
 );
