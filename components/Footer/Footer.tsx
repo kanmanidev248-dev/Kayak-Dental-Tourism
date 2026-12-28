@@ -47,9 +47,9 @@ const Footer: React.FC = () => {
                 </a>
               </div>
               <div className="footer__brand-contact-item">
-                <a href="mailto:hello@kayaldental.com" className="footer__brand-contact-link">
+                <a href="mailto:kayaldentalcare@gmail.com" className="footer__brand-contact-link">
                   <Mail size={14} className="footer__brand-icon" />
-                  <span>hello@kayaldental.com</span>
+                  <span>kayaldentalcare@gmail.com</span>
                 </a>
               </div>
             </div>

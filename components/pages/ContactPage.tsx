@@ -508,8 +508,8 @@ const ContactPage: React.FC = () => {
                   </div>
                   <div>
                     <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--gray-500)', margin: '0 0 0.15rem 0' }}>Email Us</p>
-                    <a href="mailto:hello@kayaldental.com" style={{ fontSize: '0.85rem', color: 'var(--purple-700)', margin: 0, fontWeight: 600, textDecoration: 'none', overflowWrap: 'anywhere' }}>
-                      hello@kayaldental.com
+                    <a href="mailto:kayaldentalcare@gmail.com" style={{ fontSize: '0.85rem', color: 'var(--purple-700)', margin: 0, fontWeight: 600, textDecoration: 'none', overflowWrap: 'anywhere' }}>
+                      kayaldentalcare@gmail.com
                     </a>
                   </div>
                 </div>

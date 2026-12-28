@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // The marketing "link in bio" page is a plain HTML file in public/links/.
+  async rewrites() {
+    return [{ source: '/links', destination: '/links/index.html' }];
+  },
+
   async headers() {
     return [
       {

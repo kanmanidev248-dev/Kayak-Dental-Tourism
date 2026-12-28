@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#183235">
+  <title>Kayal Dental Care | Coimbatore</title>
+  <link rel="icon" type="image/png" href="/links/favicon.png">
+  <link rel="apple-touch-icon" href="/links/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --text-main: #ffffff;
+      --text-muted: #9e9e9e;
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+      /* Safe areas (iPhone notch / home bar) */
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+
+      --page-gradient: linear-gradient(180deg,
+          #183235 0%,
+          #1c3638 8%,
+          #2a3a3d 15%,
+          #3f4145 28%,
+          #424346 42%,
+          #37353d 58%,
+          #1c1724 72%,
+          #25212e 84%,
+          #3b3a40 100%);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      background: #000000;
+      color: var(--text-main);
+      font-family: var(--font-family);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      padding: 24px 16px 48px;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    a,
+    button {
+      touch-action: manipulation;
+    }
+
+    :focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    /* ---------- Main container ---------- */
+    .container {
+      width: 100%;
+      max-width: 540px;
+      margin: 16px auto 36px;
+      background: var(--page-gradient);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 1px 1px rgba(255, 255, 255, 0.05);
+      padding: 40px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Phones: full-screen page instead of a boxed card */
+    @media (max-width: 600px) {
+      body {
+        padding: 0;
+        background: #1c1724;
+      }
+
+      .container {
+        max-width: none;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding:
+          calc(32px + var(--safe-top))
+          calc(16px + var(--safe-right))
+          calc(20px + var(--safe-bottom))
+          calc(16px + var(--safe-left));
+      }
+    }
+
+    /* ---------- Profile header ---------- */
+    .profile-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+      margin-bottom: 24px;
+    }
+
+    .avatar-wrapper {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      background-color: #1a1a1a;
+      flex-shrink: 0;
+    }
+
+    .avatar-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-title {
+      font-size: clamp(18px, 5.2vw, 22px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Bio & branches ---------- */
+    .bio-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      margin-bottom: 22px;
+    }
+
+    .branches-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* Very narrow phones (e.g. 320px) */
+    @media (max-width: 339px) {
+      .branches-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* The whole chip is the call button = big tap target */
+    .branch-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 60px;
+      padding: 10px 8px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .branch-chip-loc {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f9fafb;
+      white-space: nowrap;
+    }
+
+    .branch-chip-phone {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #9ca3af;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.18s ease;
+    }
+
+    .branch-chip:active {
+      transform: scale(0.97);
+    }
+
+    .bio-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: #d1d5db;
+      padding: 0 4px;
+    }
+
+    .bio-tagline {
+      max-width: 100%;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #fde047;
+      text-align: center;
+      background: rgba(253, 224, 71, 0.08);
+      border: 1px solid rgba(253, 224, 71, 0.2);
+      padding: 6px 16px;
+      border-radius: 9999px;
+      letter-spacing: 0.01em;
+    }
+
+    /* ---------- Social icons ---------- */
+    .social-links {
+      display: flex;
+      gap: 18px;
+    }
+
+    .social-icon-btn {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-decoration: none;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+    }
+
+    .social-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .social-icon-btn svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    /* ---------- Link buttons ---------- */
+    .links-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .link-card-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .link-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 64px;
+      padding: 12px 52px;
+      background: #000000;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-main);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .link-card:active {
+      transform: scale(0.98);
+      background: #111111;
+    }
+
+    .card-content {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 4px;
+      /* Long addresses: max 2 lines */
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-subtitle svg {
+      display: inline-block;
+      vertical-align: -2px;
+      width: 13px;
+      height: 13px;
+      fill: #ef4444;
+      margin-right: 3px;
+    }
+
+    /* 3-dot share button: sibling of the link (never nested inside it) */
+    .card-action-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.6);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .card-action-btn:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    @media (max-width: 600px) {
+      .links-list {
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+
+      .link-card {
+        min-height: 60px;
+        padding: 12px 44px;
+      }
+
+      .card-title {
+        font-size: 14.5px;
+      }
+
+      .card-subtitle {
+        font-size: 11.5px;
+      }
+
+      .card-action-btn {
+        right: 4px;
+      }
+    }
+
+    /* ---------- Hover effects: mouse/trackpad only (no sticky hover on phones) ---------- */
+    @media (hover: hover) and (pointer: fine) {
+      .branch-chip:hover {
+        background: rgba(0, 0, 0, 0.85);
+        border-color: rgba(34, 197, 94, 0.35);
+      }
+
+      .branch-chip:hover .branch-chip-phone {
+        color: #22c55e;
+      }
+
+      .social-icon-btn:hover {
+        transform: scale(1.15);
+      }
+
+      .social-icon-btn.instagram:hover {
+        background: rgba(225, 48, 108, 0.15);
+        border-color: rgba(225, 48, 108, 0.4);
+        filter: drop-shadow(0 0 12px rgba(225, 48, 108, 0.6));
+      }
+
+      .social-icon-btn.whatsapp:hover {
+        background: rgba(37, 211, 102, 0.15);
+        border-color: rgba(37, 211, 102, 0.4);
+        filter: drop-shadow(0 0 12px rgba(37, 211, 102, 0.6));
+      }
+
+      .link-card:hover {
+        background: #111111;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      }
+
+      .card-action-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+    }
+
+    /* ---------- Footer ---------- */
+    .form-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.55);
+      letter-spacing: 0.01em;
+    }
+
+    /* ---------- Stickers ---------- */
+    .sticker {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+    }
+
+    .sticker-butterfly {
+      top: -14px;
+      left: -12px;
+      animation: floatButterfly 4s ease-in-out infinite alternate;
+    }
+
+    .sticker-stars {
+      top: -16px;
+      right: -10px;
+      animation: pulseStars 3s ease-in-out infinite alternate;
+    }
+
+    @media (max-width: 600px) {
+      .sticker {
+        width: 46px;
+        height: 46px;
+      }
+
+      .sticker-stars {
+        top: -22px;
+        right: -4px;
+      }
+
+      .sticker-butterfly {
+        top: -14px;
+        left: -8px;
+      }
+    }
+
+    @keyframes floatButterfly {
+      0% {
+        transform: translateY(0) rotate(-12deg) scale(0.9);
+      }
+
+      100% {
+        transform: translateY(-5px) rotate(-8deg) scale(0.92);
+      }
+    }
+
+    @keyframes pulseStars {
+      0% {
+        transform: rotate(14deg) scale(0.85);
+        opacity: 0.9;
+      }
+
+      100% {
+        transform: rotate(18deg) scale(0.95);
+        opacity: 1;
+      }
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(120px);
+      width: max-content;
+      max-width: calc(100% - 32px);
+      background: rgba(30, 30, 30, 0.95);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 9999px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ---------- Share sheet ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      z-index: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: #181818;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 0;
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      max-height: 90dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding:
+        12px
+        calc(20px + var(--safe-right))
+        calc(20px + var(--safe-bottom))
+        calc(20px + var(--safe-left));
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 14px;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+
+      .modal-content {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 24px;
+        padding: 24px;
+        transform: translateY(20px) scale(0.95);
+      }
+
+      .modal-handle {
+        display: none;
+      }
+    }
+
+    .modal-backdrop.active .modal-content {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .close-modal-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .close-modal-btn:active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .share-options {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .share-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      text-decoration: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .share-icon-circle {
+      width: clamp(46px, 13vw, 54px);
+      height: clamp(46px, 13vw, 54px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .share-item:active .share-icon-circle {
+      transform: scale(0.92);
+    }
+
+    .copy-link-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0d0d0d;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 6px 6px 6px 14px;
+    }
+
+    .copy-link-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      color: #aaa;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-action-btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      min-height: 40px;
+      padding: 0 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .close-modal-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+
+      .share-item:hover .share-icon-circle {
+        transform: scale(1.08);
+      }
+
+      .copy-action-btn:hover {
+        background: #e2e2e2;
+      }
+    }
+
+    /* Respect users who turn off animations */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <!-- Profile Section -->
+    <header class="profile-section">
+      <div class="avatar-wrapper">
+        <img src="/links/favicon.png" alt="Kayal Dental Care | Coimbatore Official" width="96" height="96"
+          onerror="this.onerror=null; this.src='/links/assets/logo.png'" />
+      </div>
+      <h1 class="profile-title">Kayal Dental Care | Coimbatore</h1>
+
+      <!-- Structured Bio & Branches -->
+      <div class="bio-container">
+        <!-- Branches & Phone Numbers (whole chip taps to call) -->
+        <div class="branches-grid">
+          <a href="tel:+919361196419" class="branch-chip" title="Call Ramanathapuram Branch">
+            <span class="branch-chip-loc">📍 Ramanathapuram</span>
+            <span class="branch-chip-phone">📞 +91 93611 96419</span>
+          </a>
+          <a href="tel:+919486422933" class="branch-chip" title="Call Thudiyalur Branch">
+            <span class="branch-chip-loc">📍 Thudiyalur</span>
+            <span class="branch-chip-phone">📞 +91 94864 22933</span>
+          </a>
+        </div>
+
+        <!-- Specialties -->
+        <div class="bio-highlights">
+          <span>✈️ Dental Tourism</span>
+          <span>🌎 Creating Smiles Across the World</span>
+        </div>
+
+        <!-- Motto / Tagline -->
+        <div class="bio-tagline">✨ Your Smile, Our Happiness</div>
+      </div>
+
+      <!-- Header Social Icons -->
+      <nav class="social-links" aria-label="Social links">
+        <!-- Instagram -->
+        <a href="https://instagram.com/kayal_dentalcare" target="_blank" rel="noopener noreferrer"
+          class="social-icon-btn instagram" title="Instagram" aria-label="Instagram">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <linearGradient id="ig-icon-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fdf497" />
+                <stop offset="5%" stop-color="#fdf497" />
+                <stop offset="45%" stop-color="#fd5949" />
+                <stop offset="60%" stop-color="#d6249f" />
+                <stop offset="90%" stop-color="#285AEB" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#ig-icon-grad)"
+              d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.780 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+          </svg>
+        </a>
+
+        <!-- WhatsApp -->
+        <a href="https://api.whatsapp.com/send?phone=919361196419" target="_blank" rel="noopener noreferrer"
+          class="social-icon-btn whatsapp" title="WhatsApp" aria-label="WhatsApp">
+          <svg viewBox="0 0 24 24" fill="#25D366" aria-hidden="true">
+            <path
+              d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.990-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.890-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.290.173-1.414z" />
+          </svg>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Links List -->
+    <div class="links-list">
+
+      <!-- Link 1: Contact Us -->
+      <div class="link-card-wrapper">
+        <a href="https://wa.me/919361196419" target="_blank" rel="noopener noreferrer" class="link-card">
+          <div class="card-content">
+            <span class="card-title">Contact Us</span>
+          </div>
+        </a>
+        <button type="button" class="card-action-btn" aria-label="Share Contact Us"
+          data-share-title="Contact Us" data-share-url="https://wa.me/919361196419">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.2"></circle>
+            <circle cx="12" cy="12" r="2.2"></circle>
+            <circle cx="12" cy="19" r="2.2"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Link 2: Ramanathapuram Location (Stars sticker) -->
+      <div class="link-card-wrapper">
+        <img class="sticker sticker-stars"
+          src="/links/assets/sticker-stars.webp"
+          alt="" aria-hidden="true" onerror="this.style.display='none'" />
+        <a href="https://www.google.com/maps/place/Kayal+Dental+Care+Ramanathapuram/@10.9977274,76.992003,855m/data=!3m2!1e3!4b1!4m6!3m5!1s0x3ba8590003ed3fd7:0x3a4217cf87d888b9!8m2!3d10.9977274!4d76.9945779!16s%2Fg%2F11z_fty_5h?entry=ttu&g_ep=EgoyMDI2MTExOC4xIKXMDSoASAFQAw%3D%3D"
+          target="_blank" rel="noopener noreferrer" class="link-card">
+          <div class="card-content">
+            <span class="card-title">Ramanathapuram Location</span>
+            <span class="card-subtitle"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" />
+              </svg>2nd floor, DHL building, 1852/2, Trichy Rd, Olymbus, Ramasamy Nagar, Ramanathapuram, Coimbatore,
+              Tamil Nadu 641045</span>
+          </div>
+        </a>
+        <button type="button" class="card-action-btn" aria-label="Share Ramanathapuram Location"
+          data-share-title="Ramanathapuram Location"
+          data-share-url="https://www.google.com/maps/place/Kayal+Dental+Care+Ramanathapuram/@10.9977274,76.992003,855m/data=!3m2!1e3!4b1!4m6!3m5!1s0x3ba8590003ed3fd7:0x3a4217cf87d888b9!8m2!3d10.9977274!4d76.9945779!16s%2Fg%2F11z_fty_5h?entry=ttu&g_ep=EgoyMDI2MTExOC4xIKXMDSoASAFQAw%3D%3D">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.2"></circle>
+            <circle cx="12" cy="12" r="2.2"></circle>
+            <circle cx="12" cy="19" r="2.2"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Link 3: Thudiyalur Location (Butterfly sticker) -->
+      <div class="link-card-wrapper">
+        <img class="sticker sticker-butterfly"
+          src="/links/assets/sticker-butterfly.webp"
+          alt="" aria-hidden="true" onerror="this.style.display='none'" />
+        <a href="https://maps.app.goo.gl/GPBrH5RUoKgdUdGX7" target="_blank" rel="noopener noreferrer" class="link-card">
+          <div class="card-content">
+            <span class="card-title">Thudiyalur Location</span>
+            <span class="card-subtitle"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" />
+              </svg>Bus stop, 3/555 R, Harish Complex 1 st floor, Gandhi Nagar, NGGO Colony Rd, K. Vadamadurai,
+              Kurudampalayam</span>
+          </div>
+        </a>
+        <button type="button" class="card-action-btn" aria-label="Share Thudiyalur Location"
+          data-share-title="Thudiyalur Location" data-share-url="https://maps.app.goo.gl/GPBrH5RUoKgdUdGX7">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.2"></circle>
+            <circle cx="12" cy="12" r="2.2"></circle>
+            <circle cx="12" cy="19" r="2.2"></circle>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="form-footer">
+      &copy; <span id="year">2026</span> Kayal Dental Care &middot; Coimbatore
+    </footer>
+  </main>
+
+  <!-- Share Sheet -->
+  <div class="modal-backdrop" id="shareModal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 class="modal-title" id="shareModalTitle">Share this Link</h3>
+        <button type="button" class="close-modal-btn" id="closeShareModal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="share-options">
+        <!-- WhatsApp -->
+        <a class="share-item" id="shareWhatsapp" target="_blank" rel="noopener noreferrer">
+          <div class="share-icon-circle" style="background:#25D366;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+              <path
+                d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.990-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.890-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.290.173-1.414z" />
+            </svg>
+          </div>
+          <span>WhatsApp</span>
+        </a>
+
+        <!-- Facebook -->
+        <a class="share-item" id="shareFacebook" target="_blank" rel="noopener noreferrer">
+          <div class="share-icon-circle" style="background:#1877F2;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+              <path
+                d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.990 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+            </svg>
+          </div>
+          <span>Facebook</span>
+        </a>
+
+        <!-- X -->
+        <a class="share-item" id="shareTwitter" target="_blank" rel="noopener noreferrer">
+          <div class="share-icon-circle" style="background:#000000; border: 1px solid #333;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+              <path
+                d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+          </div>
+          <span>X</span>
+        </a>
+
+        <!-- LinkedIn -->
+        <a class="share-item" id="shareLinkedin" target="_blank" rel="noopener noreferrer">
+          <div class="share-icon-circle" style="background:#0A66C2;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+              <path
+                d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.790v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+            </svg>
+          </div>
+          <span>LinkedIn</span>
+        </a>
+      </div>
+
+      <div class="copy-link-bar">
+        <span class="copy-link-text" id="shareUrlDisplay"></span>
+        <button type="button" class="copy-action-btn" id="copyShareUrl">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastMsg">Link copied to clipboard</span>
+  </div>
+
+  <script>
+    (function () {
+      // This page's own address (works automatically on whatever domain you host it)
+      const PROFILE_PAGE_URL = window.location.origin + window.location.pathname;
+      let activeShareUrl = PROFILE_PAGE_URL;
+      let toastTimer;
+
+      const modal = document.getElementById('shareModal');
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      function showToast(message) {
+        toastMsg.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      }
+
+      function openShareModal(title, url) {
+        if (!url) {
+          url = PROFILE_PAGE_URL;
+        }
+        activeShareUrl = url;
+        document.getElementById('shareModalTitle').textContent = `Share "${title}"`;
+        document.getElementById('shareUrlDisplay').textContent = activeShareUrl;
+
+        const encodedUrl = encodeURIComponent(activeShareUrl);
+        const encodedTitle = encodeURIComponent(title);
+
+        document.getElementById('shareWhatsapp').href = `https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`;
+        document.getElementById('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
+        document.getElementById('shareTwitter').href = `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`;
+        document.getElementById('shareLinkedin').href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        document.getElementById('closeShareModal').focus({ preventScroll: true });
+      }
+
+      function closeShareModal() {
+        if (!modal.classList.contains('active')) return;
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+      }
+
+      function fallbackCopyText(text) {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.setAttribute('readonly', '');
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard!');
+          closeShareModal();
+        } catch (err) {
+          showToast('Failed to copy');
+        }
+        document.body.removeChild(textArea);
+      }
+
+      function copyCurrentModalUrl() {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(activeShareUrl).then(() => {
+            showToast('Copied to clipboard!');
+            closeShareModal();
+          }).catch(() => fallbackCopyText(activeShareUrl));
+        } else {
+          fallbackCopyText(activeShareUrl);
+        }
+      }
+
+      // 3-dot buttons
+      document.querySelectorAll('.card-action-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openShareModal(btn.dataset.shareTitle, btn.dataset.shareUrl));
+      });
+
+      // Close: backdrop tap, X button, Escape
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeShareModal(); });
+      document.getElementById('closeShareModal').addEventListener('click', closeShareModal);
+      document.getElementById('copyShareUrl').addEventListener('click', copyCurrentModalUrl);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeShareModal(); });
+    })();
+  </script>
+</body>
+
+</html>

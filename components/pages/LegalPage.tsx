@@ -9,7 +9,7 @@ import Link from 'next/link';
  */
 
 const LAST_UPDATED = '1 December 2026';
-const CONTACT_EMAIL = 'hello@kayaldental.com';
+const CONTACT_EMAIL = 'kayaldentalcare@gmail.com';
 
 const wrap: React.CSSProperties = { maxWidth: 820, margin: '0 auto', padding: '140px 16px 72px', color: '#374151', lineHeight: 1.75 };
 const h1: React.CSSProperties = { fontSize: 'clamp(1.8rem, 5vw, 2.4rem)', fontWeight: 800, color: '#451271', margin: '0 0 0.25rem' };

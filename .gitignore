@@ -16,3 +16,6 @@ dist/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# Local build zips for manual upload
+/deploy/
