@@ -38,7 +38,7 @@ const Footer: React.FC = () => {
             <div className="footer__brand-contact">
               <div className="footer__brand-contact-item" style={{ alignItems: 'flex-start' }}>
                 <MapPin size={15} className="footer__brand-icon" style={{ marginTop: '2px' }} />
-                <span><strong>Ramanathapuram:</strong> 2nd floor, DHL building, 1852/2, Trichy Rd, Olymbus, Ramasamy Nagar, Ramanathapuram, Coimbatore, Tamil&nbsp;Nadu&nbsp;641045</span>
+                <span>2nd floor, DHL building, 1852/2, Trichy Rd, Olymbus, Ramasamy Nagar, Ramanathapuram, Coimbatore, Tamil&nbsp;Nadu&nbsp;641045</span>
               </div>
               <div className="footer__brand-contact-item">
                 <a href="tel:+919361196419" className="footer__brand-contact-link">

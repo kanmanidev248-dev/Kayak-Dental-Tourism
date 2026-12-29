@@ -164,16 +164,18 @@ const AboutPage: React.FC = () => {
               backdropFilter: 'blur(8px)',
               color: '#ffffff',
               fontFamily: 'var(--font-main)',
-              fontSize: 'clamp(0.6rem, 2.7vw, 0.9rem)',
+              fontSize: 'clamp(0.75rem, 2.7vw, 0.9rem)',
+              lineHeight: 1.35,
+              textAlign: 'center',
               fontWeight: 600,
               border: '1px solid rgba(36, 224, 225, 0.4)',
               boxShadow: '0 4px 15px rgba(0,0,0,0.15)',
-              whiteSpace: 'nowrap',
               maxWidth: '100%',
               boxSizing: 'border-box',
             }}>
               <Eye size={15} style={{ color: '#24E0E1', flexShrink: 0 }} />
-              <span style={{ whiteSpace: 'nowrap' }}>Vision - Connecting the World Through Confident Smiles.</span>
+              {/* Wraps onto two lines on small phones instead of running off the screen. */}
+              <span style={{ textWrap: 'balance' }}>Vision - Connecting the World Through Confident Smiles.</span>
             </div>
           </motion.div>
 

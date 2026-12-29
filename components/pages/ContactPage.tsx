@@ -473,7 +473,7 @@ const ContactPage: React.FC = () => {
                     className="contact-branch-btn btn-outline-purple"
                     style={{ background: 'var(--purple-50)', color: 'var(--purple-700)', border: '1px solid var(--purple-200)' }}
                   >
-                    <ExternalLink size={13} /> Open in Google Maps ↗
+                    <ExternalLink size={13} /> Open in Google Maps{"\u00A0"}↗
                   </a>
                   <a
                     href={currentBranch.googlePageUrl}
@@ -482,13 +482,13 @@ const ContactPage: React.FC = () => {
                     className="contact-branch-btn"
                     style={{ background: 'var(--gray-50)', color: 'var(--gray-700)', border: '1px solid var(--gray-200)' }}
                   >
-                    <Globe size={13} /> Google Business Profile ↗
+                    <Globe size={13} /> Google Business Profile{"\u00A0"}↗
                   </a>
                 </div>
               </div>
 
-              {/* Working Hours & Email */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.85rem', marginBottom: '1.25rem' }}>
+              {/* Working Hours & Email: the 250px minimum keeps the email address on one line */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))', gap: '0.85rem', marginBottom: '1.25rem' }}>
                 <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', background: '#fafafa', border: '1px solid var(--gray-200)', borderRadius: 12, padding: '0.85rem' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--cyan-50)', border: '1px solid var(--cyan-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cyan-600)', flexShrink: 0 }}>
                     <Clock size={17} />
@@ -506,10 +506,11 @@ const ContactPage: React.FC = () => {
                   <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--purple-50)', border: '1px solid var(--purple-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--purple-600)', flexShrink: 0 }}>
                     <Mail size={17} />
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--gray-500)', margin: '0 0 0.15rem 0' }}>Email Us</p>
-                    <a href="mailto:kayaldentalcare@gmail.com" style={{ fontSize: '0.85rem', color: 'var(--purple-700)', margin: 0, fontWeight: 600, textDecoration: 'none', overflowWrap: 'anywhere' }}>
-                      kayaldentalcare@gmail.com
+                    {/* Wraps only after the "@" when the card is too narrow, never mid-word. */}
+                    <a href="mailto:kayaldentalcare@gmail.com" style={{ fontSize: '0.85rem', color: 'var(--purple-700)', margin: 0, fontWeight: 600, textDecoration: 'none', overflowWrap: 'break-word' }}>
+                      kayaldentalcare@<wbr />gmail.com
                     </a>
                   </div>
                 </div>
@@ -540,7 +541,7 @@ const ContactPage: React.FC = () => {
                     className="btn btn-outline-purple btn-sm"
                     style={{ fontSize: '0.78rem', padding: '0.35rem 0.85rem' }}
                   >
-                    Open in Google Maps ↗
+                    Open in Google Maps{"\u00A0"}↗
                   </a>
                 </div>
               </div>

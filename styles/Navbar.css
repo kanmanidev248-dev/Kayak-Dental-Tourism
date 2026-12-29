@@ -1042,3 +1042,32 @@
     padding: 0.65rem 0.85rem;
   }
 }
+
+/* Small laptops (1241–1439px): the full desktop bar is ~1290px wide, so tighten its spacing
+   or the "Book Online Consultation" button gets clipped at the right edge. */
+@media (min-width: 1241px) and (max-width: 1439px) {
+  .navbar__container {
+    padding: 0 24px;
+    gap: 12px;
+  }
+
+  .navbar__logo {
+    margin-right: 4px;
+  }
+
+  .navbar__nav {
+    gap: 2px;
+  }
+
+  .navbar__link {
+    padding: 6px 6px;
+  }
+
+  .navbar__actions {
+    gap: 8px;
+  }
+
+  .navbar__cta-btn {
+    padding: 11px 14px;
+  }
+}
