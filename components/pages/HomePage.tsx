@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { SITE_VIDEOS, videoPoster } from '@/lib/siteVideos';
+import { videoPoster } from '@/lib/siteVideos';
+import { usePatientVideos } from '@/lib/usePatientVideos';
 import {
   ArrowRight, Globe, Target, Heart, Sparkles, Award, ShieldCheck, ChevronLeft, ChevronRight, BookOpen, Eye
 } from 'lucide-react';
@@ -69,37 +70,6 @@ const ALL_TREATMENTS = [
     desc: 'Gentle, painless, and fun dental care tailored specifically for children.',
     slug: 'pediatric-dentistry',
     img: '/assets/treatment-8-pediatric-child.webp',
-  },
-];
-
-const HOME_VIDEOS = [
-  {
-    videoSrc: SITE_VIDEOS.review4,
-    name: 'Prashansa Meyn',
-    location: 'International Patient',
-    tag: 'Root Canals & Crowns',
-    stars: 5,
-  },
-  {
-    videoSrc: SITE_VIDEOS.review3,
-    name: 'Tony',
-    location: 'International Patient',
-    tag: 'Root Canals & Dental Checkup',
-    stars: 5,
-  },
-  {
-    videoSrc: SITE_VIDEOS.clientReview1,
-    name: 'Anitha',
-    location: 'International Patient',
-    tag: 'Dental Implants & Smile Makeover',
-    stars: 5,
-  },
-  {
-    videoSrc: SITE_VIDEOS.clientReview2,
-    name: 'Marcus Tan',
-    location: 'International Patient',
-    tag: 'Full Mouth Rehabilitation',
-    stars: 5,
   },
 ];
 
@@ -178,6 +148,10 @@ const HomePage: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // Patient video reviews: the ones switched on in Admin → Patient Feedback (null while loading).
+  const patientVideos = usePatientVideos();
+  const homeVideos = patientVideos ?? [];
+  const videoCount = Math.max(1, homeVideos.length);
   const [activeTestimonialIdx, setActiveTestimonialIdx] = useState(0);
   const [isTestimonialHovered, setIsTestimonialHovered] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
@@ -245,21 +219,21 @@ const HomePage: React.FC = () => {
     if (testTouchStart && testTouchEnd) {
       const distance = testTouchStart - testTouchEnd;
       if (distance > 40) {
-        setActiveTestimonialIdx((prev) => (prev + 1) % HOME_VIDEOS.length);
+        setActiveTestimonialIdx((prev) => (prev + 1) % videoCount);
       } else if (distance < -40) {
-        setActiveTestimonialIdx((prev) => (prev - 1 + HOME_VIDEOS.length) % HOME_VIDEOS.length);
+        setActiveTestimonialIdx((prev) => (prev - 1 + videoCount) % videoCount);
       }
     }
   };
 
   // Auto-scroll for Testimonial Videos (pauses on hover or video play)
   useEffect(() => {
-    if (isTestimonialHovered || isPlayingVideo) return;
+    if (isTestimonialHovered || isPlayingVideo || homeVideos.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveTestimonialIdx(prev => (prev + 1) % HOME_VIDEOS.length);
+      setActiveTestimonialIdx(prev => (prev + 1) % videoCount);
     }, 4500);
     return () => clearInterval(timer);
-  }, [isTestimonialHovered, isPlayingVideo]);
+  }, [isTestimonialHovered, isPlayingVideo, homeVideos.length, videoCount]);
 
 
   return (
@@ -651,6 +625,12 @@ const HomePage: React.FC = () => {
             </div>
 
             {/* Right Column: Auto-sliding Video Cards with Side Arrows */}
+            {patientVideos !== null && homeVideos.length === 0 && (
+              <p style={{ fontFamily: 'Comfortaa', color: '#ffffff', opacity: 0.85, margin: 'auto 0', textAlign: 'center' }}>
+                Patient video stories will appear here soon.
+              </p>
+            )}
+            {homeVideos.length > 0 && (
             <div
               className="testimonials-v3__slider-wrap"
               onMouseEnter={() => setIsTestimonialHovered(true)}
@@ -668,7 +648,7 @@ const HomePage: React.FC = () => {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveTestimonialIdx((prev) => (prev - 1 + HOME_VIDEOS.length) % HOME_VIDEOS.length);
+                    setActiveTestimonialIdx((prev) => (prev - 1 + videoCount) % videoCount);
                     triggerHomeTestLeft();
                   }}
                   className={`testimonials-v3__arrow-btn testimonials-v3__arrow-btn--prev ${showHomeTestLeft ? 'is-visible' : ''}`}
@@ -682,7 +662,7 @@ const HomePage: React.FC = () => {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveTestimonialIdx((prev) => (prev + 1) % HOME_VIDEOS.length);
+                    setActiveTestimonialIdx((prev) => (prev + 1) % videoCount);
                     triggerHomeTestRight();
                   }}
                   className={`testimonials-v3__arrow-btn testimonials-v3__arrow-btn--next ${showHomeTestRight ? 'is-visible' : ''}`}
@@ -693,12 +673,13 @@ const HomePage: React.FC = () => {
 
                 {/* Cards Grid */}
                 <div className="testimonials-v3__cards-grid">
-                  {(isMobileScreen ? [0] : [0, 1]).map((offset) => {
-                    const itemIndex = (activeTestimonialIdx + offset) % HOME_VIDEOS.length;
-                    const item = HOME_VIDEOS[itemIndex];
+                  {(isMobileScreen ? [0] : [0, 1]).slice(0, homeVideos.length).map((offset) => {
+                    const itemIndex = (activeTestimonialIdx + offset) % videoCount;
+                    const item = homeVideos[itemIndex];
+                    if (!item) return null;
                     return (
                       <motion.div
-                        key={`${itemIndex}-${offset}`}
+                        key={`${item.id}-${offset}`}
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.4, ease: 'easeOut' }}
@@ -725,16 +706,18 @@ const HomePage: React.FC = () => {
                               </svg>
                             ))}
                           </div>
-                          <span style={{ fontSize: '0.70rem', fontWeight: 600, background: '#24E0E1', color: '#350d58', padding: '0.2rem 0.55rem', borderRadius: '50px', whiteSpace: 'nowrap', maxWidth: '100%', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                            {item.tag}
-                          </span>
+                          {item.subject && (
+                            <span style={{ fontSize: '0.70rem', fontWeight: 600, background: '#24E0E1', color: '#350d58', padding: '0.2rem 0.55rem', borderRadius: '50px', whiteSpace: 'nowrap', maxWidth: '100%', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                              {item.subject}
+                            </span>
+                          )}
                         </div>
                         <div>
                           <div style={{ fontFamily: 'Comfortaa', fontWeight: 700, color: '#ffffff', fontSize: '0.95rem' }}>
                             {item.name}
                           </div>
                           <div style={{ fontFamily: 'Comfortaa', fontSize: '0.78rem', color: '#24E0E1', marginTop: '2px' }}>
-                            {item.location}
+                            Verified Patient
                           </div>
                         </div>
                       </motion.div>
@@ -744,17 +727,20 @@ const HomePage: React.FC = () => {
               </div>
 
               {/* Slider Dots */}
+              {homeVideos.length > 1 && (
               <div className="testimonials-v3__dots">
-                {HOME_VIDEOS.map((_, i) => (
+                {homeVideos.map((_, i) => (
                   <button
                     key={i}
-                    className={`testimonials-v3__dot ${i === activeTestimonialIdx ? 'testimonials-v3__dot--active' : ''}`}
+                    className={`testimonials-v3__dot ${i === activeTestimonialIdx % videoCount ? 'testimonials-v3__dot--active' : ''}`}
                     onClick={(e) => { setActiveTestimonialIdx(i); e.currentTarget.blur(); }}
                     aria-label={`Go to slide ${i + 1}`}
                   />
                 ))}
               </div>
+              )}
             </div>
+            )}
           </div>
         </div>
       </section>

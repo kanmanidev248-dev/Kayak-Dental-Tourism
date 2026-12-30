@@ -105,7 +105,6 @@ const Footer: React.FC = () => {
                 <li><Link href="/dental-tourism#why-india" className="footer__link" onClick={() => handleLinkClick('/dental-tourism#why-india')}>Why Choose India</Link></li>
                 <li><Link href="/dental-tourism#journey" className="footer__link" onClick={() => handleLinkClick('/dental-tourism#journey')}>Patient Journey</Link></li>
                 <li><Link href="/testimonials#reviews" className="footer__link" onClick={() => handleLinkClick('/testimonials#reviews')}>Patient Stories</Link></li>
-                <li><Link href="/testimonials#videos" className="footer__link" onClick={() => handleLinkClick('/testimonials#videos')}>Video Reviews</Link></li>
                 <li><Link href="/dental-tourism#cost-comparison" className="footer__link" onClick={() => handleLinkClick('/dental-tourism#cost-comparison')}>Cost Comparison</Link></li>
                 <li><Link href="/dental-tourism#safety" className="footer__link" onClick={() => handleLinkClick('/dental-tourism#safety')}>Quality &amp; Safety</Link></li>
               </ul>

@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { prisma } from './db';
 import { saveDataUrlToDb, saveFileToDb } from './media';
 import { toArray } from './store';
+import { clinicVideosAlreadyAdded } from './clinicVideos';
 
 /**
  * Copies the JSON-file data (server/data/*.json) into the database.
@@ -236,8 +237,9 @@ export const importDiskDataToDb = async (_opts: { withMedia?: boolean } = {}) =>
     summary.appointments = `${rows.length} imported (${files} attachments moved into the media table)`;
   } else summary.appointments = 'already had data — skipped';
 
-  // Feedback (video links are kept as-is here; migrateFeedbackVideos() moves them into the DB)
-  if ((await prisma.feedback.count()) === 0) {
+  // Feedback (video links are kept as-is here; migrateFeedbackVideos() moves them into the DB).
+  // Not refilled once the clinic videos were added: an empty list then means the admin deleted them all.
+  if ((await prisma.feedback.count()) === 0 && !(await clinicVideosAlreadyAdded())) {
     const rows = readJson('feedbacks.json');
     for (const f of rows) {
       const videoUrl: string | null = f.videoUrl ? String(f.videoUrl) : null;

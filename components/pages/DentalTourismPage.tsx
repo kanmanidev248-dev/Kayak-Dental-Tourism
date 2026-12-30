@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { SITE_VIDEOS, videoPoster } from '@/lib/siteVideos';
+import { videoPoster } from '@/lib/siteVideos';
 import {
   Plane,
   MapPin,
@@ -20,24 +20,8 @@ import {
   ChevronRight
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
-import { feedbackAPI } from '@/lib/api';
+import { usePatientVideos } from '@/lib/usePatientVideos';
 import '@/styles/DentalTourismPage.css';
-
-interface VideoTestimonial {
-  id?: string;
-  name: string;
-  country: string;
-  tag: string;
-  videoUrl?: string;
-  videoId?: string;
-}
-
-const STATIC_VIDEO_TESTIMONIALS: VideoTestimonial[] = [
-  { id: 'dt_1', name: 'Prashansa Meyn', country: 'International Patient', tag: 'Root Canals & Crowns', videoUrl: SITE_VIDEOS.review4 },
-  { id: 'dt_2', name: 'Michael Hansen', country: 'International Patient', tag: 'Root Canals & Dental Checkup', videoUrl: SITE_VIDEOS.review3 },
-  { id: 'dt_3', name: 'Anitha', country: 'International Patient', tag: 'Dental Implants & Smile Makeover', videoUrl: SITE_VIDEOS.clientReview1 },
-  { id: 'dt_4', name: 'Marcus Tan', country: 'International Patient', tag: 'Full Mouth Rehabilitation', videoUrl: SITE_VIDEOS.clientReview2 },
-];
 
 const costData = [
   { treatment: 'Single Implant', india: 500, usa: 3000, uk: 2500, uae: 2000, max: 3000 },
@@ -66,60 +50,12 @@ const qualityStandards = [
 ];
 
 const DentalTourismPage: React.FC = () => {
-  const [videoTestimonials, setVideoTestimonials] = useState<VideoTestimonial[]>(STATIC_VIDEO_TESTIMONIALS);
+  // The video reviews switched on in Admin → Patient Feedback (null while loading).
+  const patientVideos = usePatientVideos();
+  const videoTestimonials = patientVideos ?? [];
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [visibleCount, setVisibleCount] = useState(3);
-
-  const resolveVideoUrl = (url?: string): string => {
-    if (!url) return '';
-    if (url.startsWith('blob:') || url.startsWith('data:')) return url;
-    if (url.includes('/uploads/')) {
-      const idx = url.indexOf('/uploads/');
-      return url.substring(idx);
-    }
-    return url;
-  };
-
-  /** Video feedback the clinic chose to show (Admin → Patient Feedback), then the clinic's own videos. */
-  const loadPublishedVideos = async () => {
-    const userVideos: VideoTestimonial[] = [];
-    try {
-      const res = await feedbackAPI.getPublished();
-      const list = Array.isArray(res.data?.data) ? res.data.data : [];
-      for (const f of list) {
-        const videoUrl = resolveVideoUrl(f.videoUrl);
-        if (!f.isPublishedToTestimonials || !videoUrl) continue;
-        userVideos.push({ id: f._id, name: f.name, country: 'International Patient', tag: f.subject || 'Dental Tourism Review', videoUrl });
-      }
-    } catch (err) {
-      console.warn('Patient videos could not be loaded:', err);
-    }
-    const combined = [...userVideos, ...STATIC_VIDEO_TESTIMONIALS];
-    const key = (l: VideoTestimonial[]) => l.map(v => `${v.id}|${v.videoUrl}`).join(',');
-    setVideoTestimonials(prev => (key(prev) === key(combined) ? prev : combined));
-  };
-
-  useEffect(() => {
-    loadPublishedVideos();
-
-    // Refresh when the visitor returns to this tab (no constant background polling).
-    const onVisible = () => { if (document.visibilityState === 'visible') loadPublishedVideos(); };
-    document.addEventListener('visibilitychange', onVisible);
-
-    window.addEventListener('storage', loadPublishedVideos);
-    let bc: BroadcastChannel | null = null;
-    try {
-      bc = new BroadcastChannel('kayal_live_sync');
-      bc.onmessage = () => loadPublishedVideos();
-    } catch { }
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('storage', loadPublishedVideos);
-      if (bc) bc.close();
-    };
-  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -137,6 +73,11 @@ const DentalTourismPage: React.FC = () => {
   }, []);
 
   const maxSlide = Math.max(0, videoTestimonials.length - visibleCount);
+
+  // Keep the slider in range when fewer videos are shown (e.g. one was hidden in the admin panel).
+  useEffect(() => {
+    setCurrentSlide((prev) => Math.min(prev, maxSlide));
+  }, [maxSlide]);
 
   // Directional manual scroll indicator states
   const [showLeftIcon, setShowLeftIcon] = useState(false);
@@ -280,7 +221,7 @@ const DentalTourismPage: React.FC = () => {
 
   // Auto sliding option every 3.5 seconds
   useEffect(() => {
-    if (isHovered) return;
+    if (isHovered || maxSlide <= 0) return;
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev >= maxSlide ? 0 : prev + 1));
     }, 3500);
@@ -480,7 +421,14 @@ const DentalTourismPage: React.FC = () => {
             <p className="section-subtitle" style={{ textAlign: 'center', marginLeft: 'auto', marginRight: 'auto' }}>Hear directly from our international patients who flew for their smile transformation</p>
           </div>
 
+          {patientVideos !== null && videoTestimonials.length === 0 && (
+            <p style={{ textAlign: 'center', color: 'var(--gray-600)', margin: '0 auto', maxWidth: '520px' }}>
+              Patient video stories will appear here soon.
+            </p>
+          )}
+
           {/* Auto-sliding Carousel Container with Mouse Tracking / Drag support */}
+          {videoTestimonials.length > 0 && (
           <div
             className={`video-auto-slider-container ${isMouseDown ? 'is-dragging' : ''}`}
             onMouseEnter={() => setIsHovered(true)}
@@ -546,10 +494,9 @@ const DentalTourismPage: React.FC = () => {
                   >
                     <div className="video-slider-card">
                       <div className="video-slider-iframe-wrap">
-                        {v.videoUrl ? (
-                          <video
-                            src={v.videoUrl}
-                            poster={videoPoster(v.videoUrl)}
+                        <video
+                            src={v.videoSrc}
+                            poster={videoPoster(v.videoSrc)}
                             autoPlay
                             loop
                             muted
@@ -557,19 +504,10 @@ const DentalTourismPage: React.FC = () => {
                             controls
                             className="video-slider-video"
                           />
-                        ) : v.videoId ? (
-                          <iframe
-                            src={`https://www.youtube.com/embed/${v.videoId}`}
-                            title={`Patient Review – ${v.name}`}
-                            allow="encrypted-media"
-                            allowFullScreen
-                            className="video-slider-iframe"
-                          />
-                        ) : null}
                       </div>
                       <div className="video-slider-meta">
-                        <span className="video-slider-name">{v.name} · {v.country}</span>
-                        <span className="video-slider-tag">{v.tag}</span>
+                        <span className="video-slider-name">{v.name} · Verified Patient</span>
+                        {v.subject && <span className="video-slider-tag">{v.subject}</span>}
                       </div>
                     </div>
                   </div>
@@ -578,6 +516,7 @@ const DentalTourismPage: React.FC = () => {
             </div>
 
             {/* Pagination Dots */}
+            {maxSlide > 0 && (
             <div className="slider-dots">
               {Array.from({ length: maxSlide + 1 }).map((_, idx) => (
                 <button
@@ -588,7 +527,9 @@ const DentalTourismPage: React.FC = () => {
                 />
               ))}
             </div>
+            )}
           </div>
+          )}
         </div>
       </section>
 

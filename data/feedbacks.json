@@ -1,1 +1,66 @@
-[]
+[
+  {
+    "id": 1,
+    "name": "Prashansa Meyn",
+    "phone": "",
+    "email": "",
+    "subject": "Root Canals & Crowns",
+    "message": "I visited Kayal Dental Clinic where Dr. Sahana treated me for multiple root canals, crown placements, and a tooth extraction which was absolutely painless. Before the treatment, I had serious difficulty chewing solid foods, and now I can comfortably eat any food! The entire team at Kayal Dental was extremely empathetic, welcoming, and even adjusted appointment timings to fit my vacation schedule. A heartfelt thank you to Dr. Sahana and the whole team!",
+    "rating": 5,
+    "status": "read",
+    "hasVideo": true,
+    "videoUrl": "https://res.cloudinary.com/wa9l9ekg/video/upload/ac_aac,c_limit,q_auto,vc_h264,w_1280/v1/kayal_dental/site_videos/review4.mp4?_a=BAMAROiw0",
+    "videoName": "review4.mp4",
+    "isPublishedToTestimonials": true,
+    "createdAt": "2025-12-31T23:59:00.000Z",
+    "updatedAt": "2025-12-31T23:59:00.000Z"
+  },
+  {
+    "id": 2,
+    "name": "Tony",
+    "phone": "",
+    "email": "",
+    "subject": "Root Canals & Dental Checkup",
+    "message": "I work in Denmark and came to Kayal Dental Clinic for dental checkups and treatments after my wife had an amazing experience with Dr. Sahana. Dr. Sahana, Dr. Usha, and Dr. Bhaskar performed my root canal procedures in a very gentle and completely painless manner. We are all extremely happy with the results. I highly recommend Kayal Dental Clinic for international patients from anywhere in the world!",
+    "rating": 5,
+    "status": "read",
+    "hasVideo": true,
+    "videoUrl": "https://res.cloudinary.com/wa9l9ekg/video/upload/ac_aac,c_limit,q_auto,vc_h264,w_1280/v1/kayal_dental/site_videos/review3.mp4?_a=BAMAROiw0",
+    "videoName": "review3.mp4",
+    "isPublishedToTestimonials": true,
+    "createdAt": "2025-12-31T23:58:00.000Z",
+    "updatedAt": "2025-12-31T23:58:00.000Z"
+  },
+  {
+    "id": 3,
+    "name": "Anitha",
+    "phone": "",
+    "email": "",
+    "subject": "Dental Implants & Smile Makeover",
+    "message": "",
+    "rating": 5,
+    "status": "read",
+    "hasVideo": true,
+    "videoUrl": "https://res.cloudinary.com/wa9l9ekg/video/upload/ac_aac,c_limit,q_auto,vc_h264,w_1280/v1/kayal_dental/site_videos/client-review1.mp4?_a=BAMAROiw0",
+    "videoName": "client-review1.mp4",
+    "isPublishedToTestimonials": true,
+    "createdAt": "2025-12-31T23:57:00.000Z",
+    "updatedAt": "2025-12-31T23:57:00.000Z"
+  },
+  {
+    "id": 4,
+    "name": "Marcus Tan",
+    "phone": "",
+    "email": "",
+    "subject": "Full Mouth Rehabilitation",
+    "message": "",
+    "rating": 5,
+    "status": "read",
+    "hasVideo": true,
+    "videoUrl": "https://res.cloudinary.com/wa9l9ekg/video/upload/ac_aac,c_limit,q_auto,vc_h264,w_1280/v1/kayal_dental/site_videos/client-review2.mp4?_a=BAMAROiw0",
+    "videoName": "client-review2.mp4",
+    "isPublishedToTestimonials": true,
+    "createdAt": "2025-12-31T23:56:00.000Z",
+    "updatedAt": "2025-12-31T23:56:00.000Z"
+  }
+]

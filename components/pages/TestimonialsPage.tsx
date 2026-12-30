@@ -3,287 +3,39 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { SITE_VIDEOS, videoPoster } from '@/lib/siteVideos';
+import { videoPoster } from '@/lib/siteVideos';
 import { Star, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { feedbackAPI } from '@/lib/api';
+import { usePatientVideos } from '@/lib/usePatientVideos';
 import '@/styles/DentalTourismPage.css';
-
-interface VideoItem {
-  id: string;
-  name: string;
-  location: string;
-  tag: string;
-  videoSrc: string;
-  stars: number;
-  message?: string;
-  isUserSubmitted?: boolean;
-}
-
-const REAL_VIDEOS: VideoItem[] = [
-  {
-    id: 'static_1',
-    name: 'Prashansa Meyn',
-    location: 'International Patient',
-    tag: 'Root Canals & Crowns',
-    videoSrc: SITE_VIDEOS.review4,
-    stars: 5,
-  },
-  {
-    id: 'static_2',
-    name: 'Tony',
-    location: 'International Patient',
-    tag: 'Root Canal & Checkup',
-    videoSrc: SITE_VIDEOS.review3,
-    stars: 5,
-  },
-  {
-    id: 'static_3',
-    name: 'Anitha',
-    location: 'International Patient',
-    tag: 'Dental Implants & Smile',
-    videoSrc: SITE_VIDEOS.clientReview1,
-    stars: 5,
-  },
-  {
-    id: 'static_4',
-    name: 'Marcus Tan',
-    location: 'International Patient',
-    tag: 'Full Mouth Rehab',
-    videoSrc: SITE_VIDEOS.clientReview2,
-    stars: 5,
-  },
-];
 
 const TestimonialsPage: React.FC = () => {
   const router = useRouter();
-  const [videoList, setVideoList] = useState<VideoItem[]>(REAL_VIDEOS);
-  const [ratings, setRatings] = useState<number[]>([]);
-  const avg = ratings.length ? (ratings.reduce((a, r) => a + r, 0) / ratings.length).toFixed(1) : '5.0';
+  // The video reviews switched on in Admin → Patient Feedback (null while loading).
+  const patientVideos = usePatientVideos();
+  const videoList = patientVideos ?? [];
+  const avg = videoList.length
+    ? (videoList.reduce((a, v) => a + v.stars, 0) / videoList.length).toFixed(1)
+    : '5.0';
 
-  const resolveVideoUrl = (url?: string): string => {
-    if (!url) return '';
-    if (url.startsWith('blob:') || url.startsWith('data:')) return url;
-    if (url.includes('/uploads/')) {
-      const idx = url.indexOf('/uploads/');
-      return url.substring(idx);
-    }
-    return url;
-  };
-
-  /** Patient Reviews: video feedback the clinic chose to show (Admin → Patient Feedback), then the clinic's own videos. */
-  const loadAllVideos = async () => {
-    const userVideos: VideoItem[] = [];
-    try {
-      const res = await feedbackAPI.getPublished();
-      const list = Array.isArray(res.data?.data) ? res.data.data : [];
-      for (const f of list) {
-        const videoSrc = resolveVideoUrl(f.videoUrl);
-        if (!f.isPublishedToTestimonials || !videoSrc) continue; // only feedback with a video
-        userVideos.push({
-          id: f._id,
-          name: f.name,
-          location: 'Verified Patient',
-          tag: f.subject || 'Patient Review',
-          videoSrc,
-          stars: f.rating || 5,
-          message: f.message,
-          isUserSubmitted: true,
-        });
-      }
-      setRatings(userVideos.map(v => v.stars));
-    } catch (err) {
-      console.warn('Patient reviews could not be loaded:', err);
-    }
-    const combined = [...userVideos, ...REAL_VIDEOS];
-    const key = (l: VideoItem[]) => l.map(v => `${v.id}|${v.videoSrc}`).join(',');
-    setVideoList(prev => (key(prev) === key(combined) ? prev : combined));
-  };
-
-  useEffect(() => {
-    loadAllVideos();
-
-    // Refresh when the visitor returns to this tab (no constant background polling).
-    const onVisible = () => { if (document.visibilityState === 'visible') loadAllVideos(); };
-    document.addEventListener('visibilitychange', onVisible);
-
-    window.addEventListener('storage', loadAllVideos);
-    let bc: BroadcastChannel | null = null;
-    try {
-      bc = new BroadcastChannel('kayal_live_sync');
-      bc.onmessage = () => loadAllVideos();
-    } catch { }
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('storage', loadAllVideos);
-      if (bc) bc.close();
-    };
-  }, []);
-
-  // Carousel state for Patient Reviews & Stories (Section 2)
+  // Carousel state for Patient Reviews & Stories
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
-  const [isMobileScreen, setIsMobileScreen] = useState(false);
-  const [isTabletScreen, setIsTabletScreen] = useState(false);
-
-  // Carousel state for Review Videos (Section 4)
-  const [reviewSlide, setReviewSlide] = useState(0);
-  const [isReviewHovered, setIsReviewHovered] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(3);
-  const [showReviewLeft, setShowReviewLeft] = useState(false);
-  const [showReviewRight, setShowReviewRight] = useState(false);
-  const reviewLeftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reviewRightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [reviewTouchStart, setReviewTouchStart] = useState<number | null>(null);
-  const [reviewTouchEnd, setReviewTouchEnd] = useState<number | null>(null);
+  const [cardsPerView, setCardsPerView] = useState(3);
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobileScreen(window.innerWidth < 640);
-      setIsTabletScreen(window.innerWidth >= 640 && window.innerWidth < 1024);
-      if (window.innerWidth < 640) {
-        setVisibleCount(1);
-      } else if (window.innerWidth < 1024) {
-        setVisibleCount(2);
-      } else {
-        setVisibleCount(3);
-      }
+      const w = window.innerWidth;
+      setCardsPerView(w < 640 ? 1 : w < 1024 ? 2 : 3);
     };
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const maxReviewSlide = Math.max(0, videoList.length - visibleCount);
-
-  const triggerReviewLeft = () => {
-    setShowReviewLeft(true);
-    setShowReviewRight(false);
-    if (reviewLeftTimer.current) clearTimeout(reviewLeftTimer.current);
-    if (reviewRightTimer.current) clearTimeout(reviewRightTimer.current);
-    reviewLeftTimer.current = setTimeout(() => setShowReviewLeft(false), 1800);
-  };
-
-  const triggerReviewRight = () => {
-    setShowReviewRight(true);
-    setShowReviewLeft(false);
-    if (reviewRightTimer.current) clearTimeout(reviewRightTimer.current);
-    if (reviewLeftTimer.current) clearTimeout(reviewLeftTimer.current);
-    reviewRightTimer.current = setTimeout(() => setShowReviewRight(false), 1800);
-  };
-
-  const handleReviewPrev = () => {
-    setReviewSlide((prev) => (prev <= 0 ? maxReviewSlide : prev - 1));
-    triggerReviewLeft();
-  };
-
-  const handleReviewNext = () => {
-    setReviewSlide((prev) => (prev >= maxReviewSlide ? 0 : prev + 1));
-    triggerReviewRight();
-  };
-
-  const reviewWheelThrottleRef = useRef<number>(0);
-  const handleReviewWheel = (e: React.WheelEvent) => {
-    const isHorizontal = Math.abs(e.deltaX) >= Math.abs(e.deltaY);
-    const delta = isHorizontal ? e.deltaX : e.deltaY;
-    if (Math.abs(delta) < 12) return;
-
-    const now = Date.now();
-    if (delta > 0) {
-      triggerReviewRight();
-      if (now - reviewWheelThrottleRef.current > 450) {
-        reviewWheelThrottleRef.current = now;
-        handleReviewNext();
-      }
-    } else {
-      triggerReviewLeft();
-      if (now - reviewWheelThrottleRef.current > 450) {
-        reviewWheelThrottleRef.current = now;
-        handleReviewPrev();
-      }
-    }
-  };
-
-  const handleReviewTouchStart = (e: React.TouchEvent) => {
-    setReviewTouchEnd(null);
-    setReviewTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const handleReviewTouchMove = (e: React.TouchEvent) => {
-    const currentX = e.targetTouches[0].clientX;
-    setReviewTouchEnd(currentX);
-    if (reviewTouchStart !== null) {
-      const diff = reviewTouchStart - currentX;
-      if (diff > 15) {
-        triggerReviewRight();
-      } else if (diff < -15) {
-        triggerReviewLeft();
-      }
-    }
-  };
-
-  // Section 4 Mouse Drag & Tracking
-  const [isReviewMouseDown, setIsReviewMouseDown] = useState(false);
-  const [reviewDragStartX, setReviewDragStartX] = useState<number | null>(null);
-  const [reviewDragOffset, setReviewDragOffset] = useState(0);
-
-  const handleReviewMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    setReviewDragStartX(e.clientX);
-    setIsReviewMouseDown(true);
-    setReviewDragOffset(0);
-  };
-
-  const handleReviewMouseMove = (e: React.MouseEvent) => {
-    if (!isReviewMouseDown || reviewDragStartX === null) return;
-    const diff = reviewDragStartX - e.clientX;
-    setReviewDragOffset(diff);
-    if (diff > 12) {
-      triggerReviewRight();
-    } else if (diff < -12) {
-      triggerReviewLeft();
-    }
-  };
-
-  const handleReviewMouseUp = () => {
-    if (isReviewMouseDown && reviewDragStartX !== null) {
-      if (reviewDragOffset > 45) {
-        handleReviewNext();
-      } else if (reviewDragOffset < -45) {
-        handleReviewPrev();
-      }
-    }
-    setIsReviewMouseDown(false);
-    setReviewDragStartX(null);
-    setReviewDragOffset(0);
-  };
-
-  const handleReviewMouseLeave = () => {
-    if (isReviewMouseDown) {
-      handleReviewMouseUp();
-    }
-    setIsReviewHovered(false);
-  };
-
-  const handleReviewTouchEnd = () => {
-    if (reviewTouchStart !== null && reviewTouchEnd !== null) {
-      const distance = reviewTouchStart - reviewTouchEnd;
-      if (distance > 40) {
-        handleReviewNext();
-      } else if (distance < -40) {
-        handleReviewPrev();
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (isReviewHovered || maxReviewSlide <= 0) return;
-    const timer = setInterval(() => {
-      setReviewSlide((prev) => (prev >= maxReviewSlide ? 0 : prev + 1));
-    }, 3500);
-    return () => clearInterval(timer);
-  }, [isReviewHovered, maxReviewSlide]);
+  // Never show the same video twice side by side when there are only a few.
+  const visibleSlots = Math.min(cardsPerView, videoList.length);
+  const startIdx = videoList.length ? activeVideoIdx % videoList.length : 0;
 
   // Directional manual scroll indicator states
   const [showLeftIcon, setShowLeftIcon] = useState(false);
@@ -314,12 +66,14 @@ const TestimonialsPage: React.FC = () => {
   };
 
   const handlePrevSlide = () => {
-    setActiveVideoIdx((prev) => (prev - 1 + videoList.length) % videoList.length);
+    if (!videoList.length) return;
+    setActiveVideoIdx((prev) => (prev % videoList.length - 1 + videoList.length) % videoList.length);
     triggerLeftIcon();
   };
 
   const handleNextSlide = () => {
-    setActiveVideoIdx((prev) => (prev + 1) % videoList.length);
+    if (!videoList.length) return;
+    setActiveVideoIdx((prev) => (prev % videoList.length + 1) % videoList.length);
     triggerRightIcon();
   };
 
@@ -403,14 +157,14 @@ const TestimonialsPage: React.FC = () => {
     section2DragStartXRef.current = null;
   };
 
-  // Auto-scroll for Video Reviews (pauses on hover or video play)
+  // Auto-scroll (pauses on hover or while a video plays); only when there are more videos than fit.
   useEffect(() => {
-    if (isHovered || isPlayingVideo || videoList.length <= 1) return;
+    if (isHovered || isPlayingVideo || videoList.length <= cardsPerView) return;
     const timer = setInterval(() => {
-      setActiveVideoIdx((prev) => (prev + 1) % videoList.length);
+      setActiveVideoIdx((prev) => (prev % videoList.length + 1) % videoList.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, [isHovered, isPlayingVideo, videoList.length]);
+  }, [isHovered, isPlayingVideo, videoList.length, cardsPerView]);
 
   return (
     <div style={{ paddingTop: '70px' }}>
@@ -425,7 +179,7 @@ const TestimonialsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ── Video Reviews Section ── */}
+      {/* ── Patient Reviews: the videos switched on in Admin → Patient Feedback ── */}
       <section id="reviews" className="section" style={{ background: '#ffffff' }}>
         <div className="container">
           <div className="text-center" style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
@@ -436,6 +190,13 @@ const TestimonialsPage: React.FC = () => {
             </p>
           </div>
 
+          {patientVideos !== null && videoList.length === 0 && (
+            <p className="testimonials-page__empty" style={{ textAlign: 'center', color: 'var(--gray-600)', margin: '0 auto', maxWidth: '520px' }}>
+              Patient video stories will appear here soon.
+            </p>
+          )}
+
+          {videoList.length > 0 && (
           <div
             className="testimonials-page__slider-wrap"
             onMouseEnter={() => setIsHovered(true)}
@@ -487,17 +248,17 @@ const TestimonialsPage: React.FC = () => {
 
               {/* Cards Grid: Mobile = 1 card, Tablet = 2 cards, Desktop = 3 cards */}
               <div className="testimonials-page__cards-grid">
-                {(isMobileScreen ? [0] : isTabletScreen ? [0, 1] : [0, 1, 2]).map((offset) => {
-                  const itemIndex = (activeVideoIdx + offset) % videoList.length;
+                {Array.from({ length: visibleSlots }, (_, offset) => offset).map((offset) => {
+                  const itemIndex = (startIdx + offset) % videoList.length;
                   const v = videoList[itemIndex];
                   if (!v) return null;
                   return (
                     <motion.div
-                      key={`${itemIndex}-${offset}`}
+                      key={`${v.id}-${offset}`}
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.35, ease: 'easeOut' }}
-                      className={`testimonials-page__card ${v.isUserSubmitted ? 'testimonials-page__card--highlight' : ''}`}
+                      className="testimonials-page__card"
                     >
                       {/* Video Area */}
                       <div className="testimonials-page__video-wrap">
@@ -521,15 +282,17 @@ const TestimonialsPage: React.FC = () => {
                               <Star key={j} size={13} fill="#fbbf24" color="#fbbf24" />
                             ))}
                           </div>
-                          <span className="testimonials-page__card-tag">
-                            {v.tag}
-                          </span>
+                          {v.subject && (
+                            <span className="testimonials-page__card-tag">
+                              {v.subject}
+                            </span>
+                          )}
                         </div>
 
                         <div>
                           <div className="testimonials-page__card-name">{v.name}</div>
                           <div className="testimonials-page__card-location">
-                            <CheckCircle2 size={12} color="#25D366" /> {v.location}
+                            <CheckCircle2 size={12} color="#25D366" /> Verified Patient
                           </div>
                         </div>
                       </div>
@@ -540,12 +303,12 @@ const TestimonialsPage: React.FC = () => {
             </div>
 
             {/* Slider Dots */}
-            {videoList.length > 1 && (
+            {videoList.length > visibleSlots && (
               <div className="testimonials-page__dots">
                 {videoList.map((_, i) => (
                   <button
                     key={i}
-                    className={`testimonials-page__dot ${i === activeVideoIdx ? 'testimonials-page__dot--active' : ''}`}
+                    className={`testimonials-page__dot ${i === startIdx ? 'testimonials-page__dot--active' : ''}`}
                     onClick={(e) => {
                       setActiveVideoIdx(i);
                       e.currentTarget.blur();
@@ -556,11 +319,9 @@ const TestimonialsPage: React.FC = () => {
               </div>
             )}
           </div>
+          )}
         </div>
       </section>
-
-
-
 
       {/* ── Dedicated Patient Feedback & Stats Section (Right after Reviews) ── */}
       <section id="feedback" className="section" style={{ background: 'linear-gradient(135deg, #350d58 0%, #451271 50%, #240840 100%)', padding: '3.5rem 0', color: '#ffffff' }}>
@@ -592,119 +353,6 @@ const TestimonialsPage: React.FC = () => {
             <div className="testimonials-stat-col">
               <div className="testimonials-stat-num">100%</div>
               <div className="testimonials-stat-label">Pain-free &amp; Gentle Care</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Video Reviews Section (YouTube-Style Sliding Carousel) ── */}
-      <section id="videos" className="section" style={{ background: '#f8fafc', overflow: 'hidden' }}>
-        <div className="container">
-          <div className="text-center" style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-            <div className="badge badge-purple" style={{ marginBottom: '0.75rem', display: 'inline-flex' }}>Video Stories</div>
-            <h2 className="section-title">Review Videos</h2>
-            <p style={{ color: 'var(--gray-600)', maxWidth: '600px', margin: '0.5rem auto 0' }}>
-              Watch our international patients share their complete dental journey and smile results.
-            </p>
-          </div>
-
-          {/* Auto-sliding Carousel Container with Mouse Drag & Tracking */}
-          <div
-            className={`video-auto-slider-container ${isReviewMouseDown ? 'is-dragging' : ''}`}
-            onMouseEnter={() => setIsReviewHovered(true)}
-            onMouseLeave={handleReviewMouseLeave}
-            onMouseDown={handleReviewMouseDown}
-            onMouseMove={handleReviewMouseMove}
-            onMouseUp={handleReviewMouseUp}
-            onWheel={handleReviewWheel}
-            onTouchStart={handleReviewTouchStart}
-            onTouchMove={handleReviewTouchMove}
-            onTouchEnd={handleReviewTouchEnd}
-            style={{
-              cursor: isReviewMouseDown ? 'grabbing' : 'grab',
-              userSelect: isReviewMouseDown ? 'none' : 'auto', WebkitUserSelect: isReviewMouseDown ? 'none' : 'auto',
-            }}
-          >
-            {/* Left Sliding Icon – shows strictly on manual left scroll/swipe/drag */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleReviewPrev();
-                e.currentTarget.blur();
-              }}
-              className={`slider-nav-btn slider-nav-btn--prev ${showReviewLeft ? 'is-visible' : ''}`}
-              aria-label="Previous Review Video"
-            >
-              <ChevronLeft size={25} strokeWidth={2.8} />
-            </button>
-
-            {/* Right Sliding Icon – shows strictly on manual right scroll/swipe/drag */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleReviewNext();
-                e.currentTarget.blur();
-              }}
-              className={`slider-nav-btn slider-nav-btn--next ${showReviewRight ? 'is-visible' : ''}`}
-              aria-label="Next Review Video"
-            >
-              <ChevronRight size={25} strokeWidth={2.8} />
-            </button>
-
-            {/* Overflow Hidden Track Wrap */}
-            <div className="video-auto-slider-wrap">
-              <div
-                className="video-auto-slider-track"
-                style={{
-                  transform: (isReviewMouseDown && reviewDragOffset !== 0)
-                    ? `translateX(calc(-${reviewSlide * (100 / visibleCount)}% - ${reviewDragOffset}px))`
-                    : `translateX(-${reviewSlide * (100 / visibleCount)}%)`,
-                  transition: (isReviewMouseDown && reviewDragOffset !== 0)
-                    ? 'none'
-                    : 'transform 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                }}
-              >
-                {videoList.map((v, i) => (
-                  <div
-                    key={v.id || i}
-                    className="video-auto-slider-item"
-                    style={{ flex: `0 0 ${100 / visibleCount}%` }}
-                  >
-                    <div className="video-slider-card">
-                      <div className="video-slider-iframe-wrap">
-                        <video
-                          src={v.videoSrc}
-                          poster={videoPoster(v.videoSrc)}
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          controls
-                          className="video-slider-video"
-                        />
-                      </div>
-                      <div className="video-slider-meta">
-                        <span className="video-slider-name">{v.name} · {v.location}</span>
-                        <span className="video-slider-tag">{v.tag}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Pagination Dots */}
-            <div className="slider-dots">
-              {Array.from({ length: maxReviewSlide + 1 }).map((_, idx) => (
-                <button
-                  key={idx}
-                  className={`slider-dot ${reviewSlide === idx ? 'slider-dot--active' : ''}`}
-                  onClick={() => setReviewSlide(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                />
-              ))}
             </div>
           </div>
         </div>

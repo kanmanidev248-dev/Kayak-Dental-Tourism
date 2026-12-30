@@ -423,11 +423,13 @@ const AdminFeedback: React.FC = () => {
                   <span><Calendar size={12} aria-hidden="true" /> {formatDate(item.createdAt)}</span>
                 </div>
                 {item.subject && <p className="feedback-card__subject">{item.subject}</p>}
-                <p className="feedback-card__message">“{item.message}”</p>
-                <div className="feedback-card__contact">
-                  {item.phone && <a href={`tel:${item.phone.replace(/\s/g, '')}`}><Phone size={12} aria-hidden="true" /> {item.phone}</a>}
-                  {item.email && <a href={`mailto:${item.email}`}><Mail size={12} aria-hidden="true" /> {item.email}</a>}
-                </div>
+                {item.message?.trim() && <p className="feedback-card__message">“{item.message}”</p>}
+                {(item.phone || item.email) && (
+                  <div className="feedback-card__contact">
+                    {item.phone && <a href={`tel:${item.phone.replace(/\s/g, '')}`}><Phone size={12} aria-hidden="true" /> {item.phone}</a>}
+                    {item.email && <a href={`mailto:${item.email}`}><Mail size={12} aria-hidden="true" /> {item.email}</a>}
+                  </div>
+                )}
                 <div className="admin-card__footer">
                   <StatusToggle
                     active={shown}

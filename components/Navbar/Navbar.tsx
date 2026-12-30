@@ -97,7 +97,7 @@ const SEARCH_DATABASE: SearchItem[] = [
   // Testimonials
   { title: 'Patient Reviews & Feedback', category: 'Testimonials', description: 'Read authentic patient feedback and 5-star experiences', path: '/testimonials#reviews', keywords: ['reviews', 'testimonials', 'ratings', 'feedback', 'stories'] },
   { title: 'Patient Feedback Stats', category: 'Testimonials', description: '5.0 rating, 5,000+ transformed smiles, 100% painless care', path: '/testimonials#feedback', keywords: ['stats', 'ratings', 'feedback', 'satisfaction'] },
-  { title: 'Video Testimonials', category: 'Testimonials', description: 'Watch video stories of transformed smiles', path: '/testimonials#videos', keywords: ['video', 'watch', 'patient video', 'youtube'] },
+  { title: 'Video Testimonials', category: 'Testimonials', description: 'Watch video stories of transformed smiles', path: '/testimonials#reviews', keywords: ['video', 'watch', 'patient video', 'youtube'] },
 
   // Consultation & Contact
   { title: 'Book Online Consultation', category: 'Consultation', description: 'Schedule a virtual dental consultation with our chief dentists', path: '/online-consultation', keywords: ['video call', 'teleconsultation', 'appointment', 'booking'] },
@@ -177,7 +177,6 @@ export default function Navbar() {
       subItems: [
         { label: 'Patient Reviews', path: '/testimonials#reviews', icon: <Star size={15} /> },
         { label: 'Patient Feedback', path: '/testimonials#feedback', icon: <MessageSquare size={15} /> },
-        { label: 'Review Videos', path: '/testimonials#videos', icon: <Video size={15} /> },
       ],
     },
     {

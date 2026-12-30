@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from './db';
 import { importDiskDataToDb, migrateBookingTypes } from './importToDb';
+import { addClinicVideosOnce } from './clinicVideos';
 
 /**
  * Create the admin user from ADMIN_EMAIL / ADMIN_PASSWORD (never a hardcoded default),
@@ -52,6 +53,8 @@ export const seedInitialData = async () => {
     if (imported.length) console.log('📦 Imported JSON data into the database:', Object.fromEntries(imported));
     const migrated = await migrateBookingTypes();
     if (migrated) console.log(`🔀 Marked ${migrated} existing booking(s) as online consultations`);
+    const videos = await addClinicVideosOnce();
+    if (videos) console.log(`🎬 Added the clinic's ${videos} patient video(s) to Patient Feedback`);
   } catch (error) {
     console.error('❌ Error seeding initial data:', error);
   }
