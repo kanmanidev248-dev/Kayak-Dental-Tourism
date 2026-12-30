@@ -6,8 +6,8 @@ import toast from 'react-hot-toast';
 import AdminLayout from '@/components/AdminLayout/AdminLayout';
 import '@/styles/BookingTabs.css';
 import { appointmentsAPI } from '@/lib/api';
-import { sendStatusEmailNotification } from '@/lib/emailjs';
-import type { Appointment, BookingType } from '@/lib/types';
+import { EmailHealthBanner, LoadErrorBanner, loadErrorMessage, showEmailResult } from '@/components/AdminLayout/AdminAlerts';
+import type { Appointment, BookingType, EmailResult } from '@/lib/types';
 import {
   ALLOWED_STATUS_TRANSITIONS,
   STATUS_LABELS,
@@ -134,6 +134,7 @@ const AdminAppointments: React.FC = () => {
   const [noteText, setNoteText] = useState('');
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [loadError, setLoadError] = useState<string>('');
   const [selectedAppt, setSelectedAppt] = useState<Appointment | null>(null);
   const [lightboxImg, setLightboxImg] = useState<{ url: string; name: string } | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
@@ -155,22 +156,11 @@ const AdminAppointments: React.FC = () => {
     const params: Record<string, string | number> = { limit: 500 };
     // Status and type filters are applied in the page so tab counts stay accurate.
 
-    const getLocal = (): Appointment[] => {
-      try {
-        return JSON.parse(localStorage.getItem('kayal_local_appointments') || '[]');
-      } catch {
-        return [];
-      }
-    };
-
     appointmentsAPI
       .getAll(params)
       .then((r) => {
-        const apiData: Appointment[] = r.data?.data || [];
-        const localData = getLocal();
-        const existingIds = new Set(apiData.map((a) => a._id));
-        const merged = [...apiData, ...localData.filter((l) => !existingIds.has(l._id))]
-          .filter((a) => a.serviceName !== 'General Inquiry');
+        // The server is the only source of truth: no copies kept in this browser.
+        const merged: Appointment[] = (r.data?.data || []).filter((a: Appointment) => a.serviceName !== 'General Inquiry');
 
         if (knownIdsRef.current) {
           const newItems = merged.filter((a) => !knownIdsRef.current!.has(a._id));
@@ -187,10 +177,11 @@ const AdminAppointments: React.FC = () => {
 
         setAppointments(merged);
         setLastUpdated(new Date().toLocaleTimeString());
+        setLoadError('');
       })
-      .catch(() => {
-        const localData = getLocal().filter((a) => a.serviceName !== 'General Inquiry');
-        setAppointments(localData);
+      .catch((err) => {
+        // Keep whatever is already on screen and say so, instead of showing stale or empty data silently.
+        setLoadError(loadErrorMessage(err, 'bookings'));
       })
       .finally(() => {
         if (showLoading) setLoading(false);
@@ -198,6 +189,10 @@ const AdminAppointments: React.FC = () => {
   };
 
   useEffect(() => {
+    // Older versions kept a copy of the bookings in this browser; it is no longer used.
+    try {
+      localStorage.removeItem('kayal_local_appointments');
+    } catch { /* storage unavailable */ }
     fetchData(true);
     // Load once; afterwards data reloads only via the Refresh button (no auto-refresh).
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -211,11 +206,11 @@ const AdminAppointments: React.FC = () => {
       time?: string;
       adminNote?: string;
     }
-  ) => {
+  ): Promise<boolean> => {
     const appt = appointments.find((a) => a._id === id);
-    if (!appt) return;
+    if (!appt) return false;
 
-    if (appt.status === newStatus && !options?.date && !options?.time) return;
+    if (appt.status === newStatus && !options?.date && !options?.time) return true;
 
     const allowed = ALLOWED_STATUS_TRANSITIONS[appt.status] || [];
     if (!allowed.includes(newStatus) && appt.status !== newStatus) {
@@ -223,80 +218,58 @@ const AdminAppointments: React.FC = () => {
         `This booking can't move from "${STATUS_LABELS[appt.status] || appt.status}" straight to "${STATUS_LABELS[newStatus] || newStatus}". Next step: ${allowed.map((s) => STATUS_LABELS[s] || s).join(' or ') || 'none'}`,
         { duration: 5000 }
       );
-      return;
+      return false;
     }
 
     setUpdatingStatusId(id);
-    const toastId = toast.loading(`Updating status to "${STATUS_LABELS[newStatus] || newStatus}" & emailing patient...`);
+    const label = STATUS_LABELS[newStatus] || newStatus;
+    const toastId = toast.loading(`Updating status to "${label}" and emailing the patient…`);
 
     try {
-      // 1. Update database
+      // The server saves the change, then emails the patient and reports how that went.
       const payload: Record<string, any> = { status: newStatus };
       if (options?.date) payload.appointmentDate = options.date;
       if (options?.time) payload.appointmentTime = options.time;
       if (options?.adminNote !== undefined) payload.adminNote = options.adminNote;
 
-      await appointmentsAPI.update(id, payload);
+      const res = await appointmentsAPI.update(id, payload);
+      const saved: Appointment = res.data?.data || {
+        ...appt,
+        status: newStatus as Appointment['status'],
+        appointmentDate: options?.date || appt.appointmentDate,
+        appointmentTime: options?.time || appt.appointmentTime,
+        adminNote: options?.adminNote !== undefined ? options.adminNote : appt.adminNote,
+      };
+      setAppointments((prev) => prev.map((a) => (a._id === id ? { ...a, ...saved } : a)));
+      setSelectedAppt((prev) => (prev && prev._id === id ? { ...prev, ...saved } : prev));
 
-      // 2. Send email notification to user
-      let emailSent = false;
-      if (appt.email) {
-        emailSent = await sendStatusEmailNotification({
-          name: appt.patientName,
-          email: appt.email,
-          phone: appt.phone,
-          serviceName: appt.serviceName,
-          appointmentDate: options?.date || appt.appointmentDate,
-          appointmentTime: options?.time || appt.appointmentTime,
-          status: newStatus,
-          previousStatus: appt.status,
-          adminNote: options?.adminNote,
-        });
-      }
-
-      // 3. Update local state
-      setAppointments((prev) => {
-        const updated = prev.map((a) => {
-          if (a._id !== id) return a;
-          return {
-            ...a,
-            status: newStatus as Appointment['status'],
-            appointmentDate: options?.date || a.appointmentDate,
-            appointmentTime: options?.time || a.appointmentTime,
-            adminNote: options?.adminNote !== undefined ? options.adminNote : a.adminNote,
-          };
-        });
-        try {
-          localStorage.setItem('kayal_local_appointments', JSON.stringify(updated));
-        } catch { }
-        return updated;
-      });
-
-      if (selectedAppt && selectedAppt._id === id) {
-        setSelectedAppt((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: newStatus as Appointment['status'],
-                appointmentDate: options?.date || prev.appointmentDate,
-                appointmentTime: options?.time || prev.appointmentTime,
-                adminNote: options?.adminNote !== undefined ? options.adminNote : prev.adminNote,
-              }
-            : null
-        );
-      }
-
-      if (emailSent) {
-        toast.success(`Status updated to "${STATUS_LABELS[newStatus] || newStatus}"! Notification email sent to ${appt.email}`, { id: toastId, duration: 4000 });
-      } else {
-        toast.success(`Status updated to "${STATUS_LABELS[newStatus] || newStatus}" successfully!`, { id: toastId, duration: 3500 });
-      }
+      showEmailResult(`Status updated to "${label}".`, res.data?.email as EmailResult | undefined, toastId, () => resendEmail(saved));
+      return true;
     } catch (err: any) {
       console.error('Status update error:', err);
-      const msg = err.response?.data?.message || 'Failed to update status';
-      toast.error(msg, { id: toastId, duration: 4000 });
+      // Nothing was saved, so the list stays as it was.
+      const msg = err.response?.data?.message || (err.response ? 'Failed to update status' : 'Could not reach the server. The status was not changed; please try again.');
+      toast.error(msg, { id: toastId, duration: 6000 });
+      return false;
     } finally {
       setUpdatingStatusId(null);
+    }
+  };
+
+  /** Send the patient's current status email (or booking confirmation) again. */
+  const resendEmail = async (appt: Appointment, kind: 'status' | 'confirmation' = 'status') => {
+    if (!appt.email) {
+      toast.error('This booking has no email address.');
+      return;
+    }
+    const toastId = toast.loading(`Sending email to ${appt.email}…`);
+    try {
+      const res = await appointmentsAPI.resendEmail(appt._id, kind);
+      showEmailResult('Email resent.', res.data?.email as EmailResult | undefined, toastId, () => resendEmail(appt, kind));
+    } catch (err: any) {
+      const email = err?.response?.data?.email as EmailResult | undefined;
+      if (email) showEmailResult('Email not resent.', email, toastId, () => resendEmail(appt, kind));
+      else toast.error(err?.response?.data?.message || 'Could not reach the server. Please try again.', { id: toastId, duration: 6000 });
     }
   };
 
@@ -319,8 +292,8 @@ const AdminAppointments: React.FC = () => {
       toast.error('Please write the treatment plan and estimated cost (it is emailed to the patient).');
       return;
     }
-    await handleStatusChange(noteModal.appt._id, noteModal.status, { adminNote: noteText.trim() });
-    setNoteModal(null);
+    // On failure the dialog stays open so the typed plan isn't lost.
+    if (await handleStatusChange(noteModal.appt._id, noteModal.status, { adminNote: noteText.trim() })) setNoteModal(null);
   };
 
   const openBookVisitModal = (appt: Appointment) => {
@@ -342,26 +315,19 @@ const AdminAppointments: React.FC = () => {
     setUpdatingStatusId(appt._id);
     const toastId = toast.loading('Booking clinic visit…');
     try {
-      await appointmentsAPI.bookVisit(appt._id, {
+      const res = await appointmentsAPI.bookVisit(appt._id, {
         appointmentDate: rescheduleDate,
         appointmentTime: rescheduleTime,
         serviceName: appt.serviceName && appt.serviceName !== 'Free Online Consultation' ? appt.serviceName : undefined,
         adminNote: rescheduleNote || undefined,
       });
-      if (appt.email) {
-        await sendStatusEmailNotification({
-          name: appt.patientName,
-          email: appt.email,
-          phone: appt.phone,
-          serviceName: appt.serviceName,
-          appointmentDate: rescheduleDate,
-          appointmentTime: rescheduleTime,
-          status: 'confirmed',
-          previousStatus: appt.status,
-          adminNote: rescheduleNote || undefined,
-        });
-      }
-      toast.success(`Clinic visit booked for ${appt.patientName} — added to Clinic Appointments as Confirmed`, { id: toastId, duration: 4500 });
+      const visit: Appointment | undefined = res.data?.data?.appointment;
+      showEmailResult(
+        `Clinic visit booked for ${appt.patientName} and added to Clinic Appointments as Confirmed.`,
+        res.data?.email as EmailResult | undefined,
+        toastId,
+        visit ? () => resendEmail(visit) : undefined
+      );
       setRescheduleModalAppt(null);
       setSelectedAppt(null);
       fetchData(true);
@@ -392,12 +358,12 @@ const AdminAppointments: React.FC = () => {
       toast.error('Please select a new appointment date');
       return;
     }
-    await handleStatusChange(rescheduleModalAppt._id, 'rescheduled', {
+    const ok = await handleStatusChange(rescheduleModalAppt._id, 'rescheduled', {
       date: rescheduleDate,
       time: rescheduleTime,
       adminNote: rescheduleNote,
     });
-    setRescheduleModalAppt(null);
+    if (ok) setRescheduleModalAppt(null);
   };
 
   const openCancelModal = (appt: Appointment) => {
@@ -411,24 +377,26 @@ const AdminAppointments: React.FC = () => {
     const finalNote = cancelCustomNote
       ? `${cancelReason} - ${cancelCustomNote}`
       : cancelReason;
-    await handleStatusChange(cancelModalAppt._id, 'cancelled', {
+    const ok = await handleStatusChange(cancelModalAppt._id, 'cancelled', {
       adminNote: finalNote,
     });
-    setCancelModalAppt(null);
+    if (ok) setCancelModalAppt(null);
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete this appointment from database?')) return;
     try {
       await appointmentsAPI.delete(id);
-    } catch { }
-    setAppointments((prev) => {
-      const updated = prev.filter((a) => a._id !== id);
-      try {
-        localStorage.setItem('kayal_local_appointments', JSON.stringify(updated));
-      } catch { }
-      return updated;
-    });
+    } catch (err: any) {
+      // A 404 means it is already gone; anything else means it is still there.
+      if (err?.response?.status !== 404) {
+        toast.error(err?.response?.data?.message || 'Could not delete the booking. Please check the connection and try again.', { duration: 6000 });
+        return;
+      }
+    }
+    setAppointments((prev) => prev.filter((a) => a._id !== id));
+    if (selectedAppt?._id === id) setSelectedAppt(null);
+    toast.success('Booking deleted.');
   };
 
   const q = search.toLowerCase();
@@ -502,6 +470,16 @@ const AdminAppointments: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {loadError && (
+          <LoadErrorBanner
+            message={loadError}
+            onRetry={() => fetchData(true)}
+            retrying={loading}
+            lastLoaded={appointments.length ? lastUpdated : undefined}
+          />
+        )}
+        <EmailHealthBanner />
 
         {/* Type tabs */}
         <div className="booking-tabs" role="tablist" aria-label="Booking type">
@@ -1045,6 +1023,14 @@ const AdminAppointments: React.FC = () => {
                 >
                   <Mail size={14} /> {selectedAppt.email}
                 </a>
+                <button
+                  type="button"
+                  onClick={() => resendEmail(selectedAppt)}
+                  title="Send the patient the email for the current status again"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '6px', padding: '3px 10px', borderRadius: '999px', border: '1px solid #ddd6fe', background: '#f5f3ff', color: '#6d28d9', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  <Send size={12} /> Resend email
+                </button>
               </div>
               <div>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, display: 'block' }}>Preferred Date / Slot</span>

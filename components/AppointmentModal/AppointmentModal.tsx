@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, CalendarClock, User, Phone, Mail, Stethoscope, CheckCircle, ArrowRight, MessageSquare, Loader2 } from 'lucide-react';
 import { appointmentsAPI, servicesAPI } from '@/lib/api';
-import { sendRealtimeEmail } from '@/lib/emailjs';
 import {
   COUNTRY_PHONE_LIST,
   getCountryConfig,
@@ -214,14 +213,7 @@ const AppointmentModal: React.FC<Props> = ({ onClose, preselectedService }) => {
       return;
     }
 
-    sendRealtimeEmail({
-      name: form.patientName,
-      email: form.email,
-      phone: fullPhone,
-      subject: `Appointment Booking - ${form.serviceName}`,
-      message: `Appointment for ${form.serviceName} on ${form.appointmentDate} at ${form.appointmentTime}. ${form.message || ''}`,
-    }).catch((emailErr) => console.warn('Email notification error:', emailErr));
-
+    // The server emails a confirmation to the patient and a notice to the clinic.
     setLoading(false);
     setSuccess(true);
   };

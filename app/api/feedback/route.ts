@@ -2,6 +2,8 @@ import { requireAdmin } from '@/lib/server/auth';
 import { badRequest, json, readJson, serverError } from '@/lib/server/http';
 import { cleanStr, isValidEmail, isValidPhone, publicWriteLimiter } from '@/lib/server/security';
 import { feedbackStore } from '@/lib/server/content/feedback';
+import { after } from 'next/server';
+import { notifyNewMessage } from '@/lib/server/email';
 
 /** Admin: full list including patient contact details. */
 export async function GET(req: Request) {
@@ -56,6 +58,12 @@ export async function POST(req: Request) {
     });
 
     console.log(`[Feedback] New feedback received from: ${item.name} (Rating: ${item.rating}★)`);
+    // "We got your message" to the visitor + "new message" notice to the clinic.
+    after(() =>
+      notifyNewMessage({ id: item.id, name, email, phone, subject, message, rating: item.rating, hasVideo: !!videoUrl }).catch((err) =>
+        console.error('[Email] Message emails crashed:', err)
+      )
+    );
     return json({ success: true, message: 'Feedback received successfully', data: item }, 201);
   } catch (err) {
     return serverError('feedback', err, 'Server error saving feedback');

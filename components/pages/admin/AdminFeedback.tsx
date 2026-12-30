@@ -5,7 +5,10 @@ import {
   MessageSquare, Trash2, Mail, Phone, Calendar, RefreshCw, CheckCircle,
   Search, User, Video, Play, UploadCloud, X, ShieldCheck, Star
 } from 'lucide-react';
+import { toast as notify } from 'react-hot-toast';
 import AdminLayout from '@/components/AdminLayout/AdminLayout';
+import { LoadErrorBanner, loadErrorMessage } from '@/components/AdminLayout/AdminAlerts';
+import { apiError } from '@/lib/apiError';
 import { testimonialsAPI, feedbackAPI } from '@/lib/api';
 import {
   getVideoBlobUrl,
@@ -42,6 +45,9 @@ const AdminFeedback: React.FC = () => {
   const [activeVideoBlobUrl, setActiveVideoBlobUrl] = useState<string | null>(null);
   const [publishedKeys, setPublishedKeys] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastLoaded, setLastLoaded] = useState('');
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -60,6 +66,7 @@ const AdminFeedback: React.FC = () => {
   };
 
   const loadFeedbacks = async () => {
+    setRefreshing(true);
     try {
       const res = await feedbackAPI.getAll();
       const serverList = res.data?.data;
@@ -76,27 +83,22 @@ const AdminFeedback: React.FC = () => {
           return serverList;
         });
         syncPublishedKeys();
-        return;
       }
-    } catch {
-      // Local storage fallback
-      try {
-        const raw = localStorage.getItem('kayal_feedbacks');
-        if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list) && list.length > 0) {
-            setFeedbacks(list);
-            syncPublishedKeys();
-            return;
-          }
-        }
-      } catch {}
+      setLoadError('');
+      setLastLoaded(new Date().toLocaleTimeString());
+    } catch (err) {
+      // Keep what's on screen and say it couldn't be refreshed (no stale browser copies).
+      setLoadError(loadErrorMessage(err, 'messages'));
+    } finally {
+      setRefreshing(false);
     }
-    setFeedbacks([]);
-    syncPublishedKeys();
   };
 
   useEffect(() => {
+    // Older versions kept a copy of the messages in this browser; it is no longer used.
+    try {
+      localStorage.removeItem('kayal_feedbacks');
+    } catch { /* storage unavailable */ }
     loadFeedbacks();
     // Auto-refresh removed on request: data reloads via the Refresh button or page reload.
   }, []);
@@ -135,32 +137,36 @@ const AdminFeedback: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this feedback message?')) {
+      try {
+        await feedbackAPI.delete(id);
+      } catch (err: any) {
+        // 404: already deleted. Anything else: it's still there, so leave the list alone.
+        if (err?.response?.status !== 404) {
+          notify.error(apiError(err, 'Could not delete the message. Please check the connection and try again.'));
+          return;
+        }
+      }
       const itemToDelete = feedbacks.find(f => f._id === id);
       if (itemToDelete?.videoKey) {
         unpublishVideo(itemToDelete.videoKey);
       }
       unpublishVideo(id);
-      const updated = feedbacks.filter(f => f._id !== id);
-      setFeedbacks(updated);
-      try {
-        await feedbackAPI.delete(id);
-      } catch {}
-      try {
-        localStorage.setItem('kayal_feedbacks', JSON.stringify(updated));
-      } catch {}
+      setFeedbacks(list => list.filter(f => f._id !== id));
       syncPublishedKeys();
+      showToast('Message deleted.');
     }
   };
 
   const handleMarkRead = async (id: string) => {
-    const updated = feedbacks.map(f => f._id === id ? { ...f, status: 'read' } : f);
-    setFeedbacks(updated);
+    const before = feedbacks.find(f => f._id === id)?.status;
+    setFeedbacks(list => list.map(f => f._id === id ? { ...f, status: 'read' } : f));
     try {
       await feedbackAPI.update(id, { status: 'read' });
-    } catch {}
-    try {
-      localStorage.setItem('kayal_feedbacks', JSON.stringify(updated));
-    } catch {}
+    } catch (err) {
+      // Undo the change on screen so it matches the server.
+      setFeedbacks(list => list.map(f => f._id === id ? { ...f, status: before } : f));
+      notify.error(apiError(err, 'Could not mark the message as read. Please try again.'));
+    }
   };
 
   const handleTogglePublish = async (item: FeedbackItem) => {
@@ -171,17 +177,32 @@ const AdminFeedback: React.FC = () => {
       if (item.videoUrl) unpublishVideo(item.videoUrl);
       unpublishVideo(item._id);
 
-      const updated = feedbacks.map(f => f._id === item._id ? { ...f, isPublishedToTestimonials: false } : f);
-      setFeedbacks(updated);
+      setFeedbacks(list => list.map(f => f._id === item._id ? { ...f, isPublishedToTestimonials: false } : f));
+      syncPublishedKeys();
       try {
         await feedbackAPI.update(item._id, { isPublishedToTestimonials: false });
-      } catch {}
-      try {
-        localStorage.setItem('kayal_feedbacks', JSON.stringify(updated));
-      } catch {}
-      syncPublishedKeys();
+      } catch (err) {
+        notify.error(apiError(err, 'Removed here, but the server could not be updated. Refresh and try again.'));
+        return;
+      }
       showToast(`Review from ${item.name} removed from Testimonials page.`);
     } else {
+      // Publish on the server first; only then show it as published.
+      try {
+        const fd = new FormData();
+        fd.append('patientName', item.name);
+        fd.append('review', item.message || 'Excellent service');
+        fd.append('rating', String(item.rating || 5));
+        fd.append('status', 'active');
+        if (item.videoUrl) {
+          fd.append('image', item.videoUrl);
+        }
+        await testimonialsAPI.create(fd);
+      } catch (err) {
+        notify.error(apiError(err, 'Could not publish this review to the Testimonials page. Please try again.'));
+        return;
+      }
+
       publishVideo({
         _id: 'pub_' + item._id,
         feedbackId: item._id,
@@ -195,30 +216,14 @@ const AdminFeedback: React.FC = () => {
         publishedAt: new Date().toISOString()
       });
 
-      // Also publish to backend Testimonials MySQL table if available
-      try {
-        const fd = new FormData();
-        fd.append('patientName', item.name);
-        fd.append('review', item.message || 'Excellent service');
-        fd.append('rating', String(item.rating || 5));
-        fd.append('status', 'active');
-        if (item.videoUrl) {
-          fd.append('image', item.videoUrl);
-        }
-        await testimonialsAPI.create(fd);
-      } catch (err) {
-        console.warn('Backend testimonials API publish notice:', err);
-      }
-
-      const updated = feedbacks.map(f => f._id === item._id ? { ...f, isPublishedToTestimonials: true } : f);
-      setFeedbacks(updated);
+      setFeedbacks(list => list.map(f => f._id === item._id ? { ...f, isPublishedToTestimonials: true } : f));
+      syncPublishedKeys();
       try {
         await feedbackAPI.update(item._id, { isPublishedToTestimonials: true });
-      } catch {}
-      try {
-        localStorage.setItem('kayal_feedbacks', JSON.stringify(updated));
-      } catch {}
-      syncPublishedKeys();
+      } catch (err) {
+        notify.error(apiError(err, 'The review is on the Testimonials page, but this message could not be marked as published.'));
+        return;
+      }
       showToast(`Success! Review from ${item.name} is now LIVE on Testimonials page!`);
     }
   };
@@ -271,12 +276,17 @@ const AdminFeedback: React.FC = () => {
           </div>
           <button
             onClick={loadFeedbacks}
+            disabled={refreshing}
             className="btn btn-outline-purple btn-sm"
             style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', borderRadius: '8px' }}
           >
-            <RefreshCw size={14} /> Refresh Messages
+            <RefreshCw size={14} className={refreshing ? 'admin-spin' : ''} /> Refresh Messages
           </button>
         </div>
+
+        {loadError && (
+          <LoadErrorBanner message={loadError} onRetry={loadFeedbacks} retrying={refreshing} lastLoaded={lastLoaded || undefined} />
+        )}
 
         {/* Search */}
         <div style={{ marginBottom: '1.5rem', position: 'relative', maxWidth: '400px' }}>

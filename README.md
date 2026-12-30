@@ -34,7 +34,7 @@ components/
   Navbar/ Footer/ SiteShell/ AdminLayout/ AdminGate/ AppointmentModal/ icons/
 lib/
   api.ts               browser API client (axios, calls /api)
-  auth.ts, types.ts, emailjs.ts, phoneValidation.ts, videoStorage.ts, siteVideos.ts, apiError.ts
+  auth.ts, types.ts, phoneValidation.ts, videoStorage.ts, siteVideos.ts, apiError.ts
   server/              server-only code used by app/api
     db.ts              Prisma client; connects at start-up, falls back to JSON files
     store.ts           one storage API over MySQL or data/*.json

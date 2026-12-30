@@ -1,7 +1,8 @@
 import { requireAdmin } from '@/lib/server/auth';
 import { badRequest, json, readJson } from '@/lib/server/http';
 import { cleanStr, DATE_RE, isSafeAttachmentUrl, isValidEmail, isValidPhone, publicWriteLimiter, todayInIST } from '@/lib/server/security';
-import { sendConfirmationEmail } from '@/lib/server/email';
+import { after } from 'next/server';
+import { notifyNewBooking } from '@/lib/server/email';
 import { saveDataUrlToDb } from '@/lib/server/media';
 import { doctorStore } from '@/lib/server/content/doctors';
 import {
@@ -196,9 +197,9 @@ export async function POST(req: Request) {
         : `[Appointment] Booking #${created.id} for ${patientName} on ${dateStr} ${appointmentTime}`
     );
 
-    sendConfirmationEmail({ patientName, email, phone, serviceName, message }).catch((err) =>
-      console.error('Error sending confirmation email:', err)
-    );
+    // Confirmation to the patient + "new booking" notice to the clinic, sent after the response so
+    // the patient isn't kept waiting. Results (and any failure) show in the admin panel's email log.
+    after(() => notifyNewBooking(created).catch((err) => console.error('[Email] Booking emails crashed:', err)));
 
     return json(
       { success: true, data: created, message: type === 'consultation' ? 'Consultation request received' : 'Appointment booked successfully' },

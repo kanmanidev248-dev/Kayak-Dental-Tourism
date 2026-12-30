@@ -35,7 +35,9 @@ Create the tables: hPanel → **Databases** → **phpMyAdmin** → select the da
    - `DATABASE_URL`: the connection string from step 1
    - `JWT_SECRET`: a long random string, e.g. the output of `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`): the admin login
-   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `CLINIC_EMAIL`: for patient emails
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`: the mailbox that sends all emails (for Gmail, `SMTP_PASS` is an App Password)
+   - `CLINIC_EMAIL`: the inbox that gets a notice for every new booking and contact message
+   - The `.env` file on your computer is **not** uploaded. After changing any of these, save and restart the app in hPanel.
    - Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
    - `NEXT_PUBLIC_SITE_URL=https://kayaldentalcare.com`: one address only (not a comma-separated list). The website and API share this address, so no CORS or extra origins are needed.
 4. Connect the domain `kayaldentalcare.com` (and `www.kayaldentalcare.com`) to the app and deploy.
@@ -71,5 +73,5 @@ Uploaded photos, reports and videos are stored **in the MySQL database** (the `m
 | `/api/health` says `"database":"json-files"` | `DATABASE_URL` is wrong (user, password, host, database name or encoding), the user lacks privileges, or the tables weren't created (step 1). Fix it and redeploy or restart the app. |
 | Admin login always says "Invalid email or password" | `ADMIN_EMAIL` / `ADMIN_PASSWORD` aren't set. Set them and restart; the app updates the admin password from the environment on start. |
 | Admins are logged out after every restart | `JWT_SECRET` is missing or shorter than 16 characters. |
-| No emails arrive | Check the `SMTP_*` values. If Gmail is blocked, create a mailbox in hPanel → **Emails** and use its SMTP settings. |
+| No emails arrive | Open the admin dashboard: the email banner says what's wrong. Click **Send test email**. "Gmail rejected the login" means `SMTP_PASS` must be a Google App Password. "Could not connect" means the port is blocked: set `SMTP_PORT=465` and restart. If Gmail still fails, create a mailbox in hPanel → **Emails** and use its SMTP settings. |
 | Build fails at `prisma generate` | Check that the Node.js version is 20 or newer and redeploy. |

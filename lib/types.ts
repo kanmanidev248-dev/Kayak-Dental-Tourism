@@ -148,6 +148,40 @@ export interface FAQ {
   createdAt: string;
 }
 
+/** What happened to one email the server tried to send (see lib/server/email.ts). */
+export interface EmailResult {
+  sent: boolean;
+  /** Nothing was attempted because email isn't set up on the server. */
+  skipped?: boolean;
+  kind: string;
+  to: string;
+  /** Plain-language reason when `sent` is false. */
+  error?: string;
+  code?: string;
+  at: string;
+}
+
+export interface EmailLogEntry extends EmailResult {
+  id: number;
+  subject: string;
+  ref?: string;
+}
+
+/** GET /api/email */
+export interface EmailHealth {
+  configured: boolean;
+  missing: string[];
+  host: string;
+  port: number;
+  secure: boolean;
+  from: string;
+  clinicTo: string[];
+  ok: boolean;
+  error?: string;
+  checkedAt: string;
+  recent: EmailLogEntry[];
+}
+
 export interface AppointmentStats {
   total: number;
   pending: number;

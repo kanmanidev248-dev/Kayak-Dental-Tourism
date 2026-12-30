@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { appointmentsAPI } from '@/lib/api';
-import { sendRealtimeEmail } from '@/lib/emailjs';
 import {
   COUNTRY_PHONE_LIST,
   getCountryConfig,
@@ -258,14 +257,7 @@ const AppointmentPage: React.FC = () => {
         bc.close();
       } catch { }
 
-      // 4. Send real-time confirmation email to user in background (non-blocking)
-      sendRealtimeEmail({
-        name: form.name,
-        email: form.email,
-        phone: fullPhone,
-        subject: 'Free Online Consultation Request',
-        message: form.issue,
-      }).catch((emailErr) => console.warn('Email notification error:', emailErr));
+      // The server emails a confirmation to the patient and a notice to the clinic.
 
       setSuccess(true);
     } catch (err) {

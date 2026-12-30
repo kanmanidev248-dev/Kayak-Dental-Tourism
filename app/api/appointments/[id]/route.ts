@@ -1,7 +1,7 @@
 import { requireAdmin } from '@/lib/server/auth';
 import { json, notFound, readJson, type Ctx } from '@/lib/server/http';
 import { cleanStr } from '@/lib/server/security';
-import { sendStatusNotificationEmail } from '@/lib/server/email';
+import { sendStatusEmail, type EmailResult } from '@/lib/server/email';
 import { appointmentStore, statusLabel, STATUS_FLOWS, VALID_STATUSES } from '@/lib/server/content/appointments';
 
 type Params = Ctx<{ id: string }>;
@@ -60,23 +60,18 @@ export async function PUT(req: Request, { params }: Params) {
     const updated = await appointmentStore.update(existing.id, update);
     if (!updated) return notFound('Appointment not found');
 
+    // Tell the patient about a new status or a new date/time. The change is already saved, so an
+    // email failure doesn't fail the request: the result goes back to the admin panel instead.
     const changedStatus = update.status && update.status !== existing.status;
-    if ((changedStatus || update.appointmentDate || update.appointmentTime) && existing.email) {
-      sendStatusNotificationEmail({
-        patientName: existing.patientName,
-        email: existing.email,
-        phone: existing.phone,
-        serviceName: existing.serviceName || undefined,
-        doctorName: existing.doctorName || undefined,
-        appointmentDate: new Date(updated.appointmentDate),
-        appointmentTime: updated.appointmentTime,
-        status: updated.status,
-        previousStatus: existing.status,
-        adminNote: updated.adminNote || undefined,
-      }).catch((err) => console.error('Error sending status notification email:', err));
+    const changedSlot =
+      (update.appointmentDate && update.appointmentDate !== existing.appointmentDate) ||
+      (update.appointmentTime && update.appointmentTime !== existing.appointmentTime);
+    let email: EmailResult | undefined;
+    if ((changedStatus || changedSlot) && updated.email && body.notify !== false) {
+      email = await sendStatusEmail(updated);
     }
 
-    return json({ success: true, data: updated, message: `Appointment updated: ${statusLabel(updated.status)}.` });
+    return json({ success: true, data: updated, email, message: `Appointment updated: ${statusLabel(updated.status)}.` });
   } catch (error) {
     console.error('updateAppointment error:', error);
     return json({ success: false, message: 'Failed to update appointment' }, 500);

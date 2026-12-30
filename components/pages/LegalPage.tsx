@@ -53,8 +53,8 @@ export const PrivacyPolicyPage: React.FC = () => (
     <h2 style={h2}>3. Who can see it</h2>
     <p>
       Your information is available only to authorised clinic staff through a password-protected admin area.
-      We use the following service providers to run the website: our hosting providers, an email delivery service (EmailJS / SMTP) to send
-      confirmation emails, and, where enabled, a media storage provider for uploaded files. We do not sell your personal information.
+      We use the following service providers to run the website: our hosting providers, an email service (SMTP) to send
+      booking confirmations and updates, and, where enabled, a media storage provider for uploaded files. We do not sell your personal information.
     </p>
 
     <h2 style={h2}>4. How long we keep it</h2>

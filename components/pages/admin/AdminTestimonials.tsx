@@ -41,7 +41,10 @@ const AdminTestimonials: React.FC = () => {
   };
 
   const fetchData = () => {
-    testimonialsAPI.getAllAdmin().then(r => setItems(r.data?.data || [])).catch(() => {});
+    testimonialsAPI
+      .getAllAdmin()
+      .then(r => setItems(r.data?.data || []))
+      .catch(err => toast.error(apiError(err, 'Could not load testimonials. Use Refresh to try again.'), { duration: 6000 }));
     fetchVideoTestimonials();
   };
 
@@ -69,13 +72,22 @@ const AdminTestimonials: React.FC = () => {
       if (editing) await testimonialsAPI.update(editing._id, fd);
       else await testimonialsAPI.create(fd);
       setShowForm(false);
+      toast.success(editing ? 'Testimonial updated' : 'Testimonial added');
       fetchData();
-    } catch {} finally { setLoading(false); }
+    } catch (err) {
+      // Keep the form open with what was typed.
+      toast.error(apiError(err, 'Could not save the testimonial. Please try again.'));
+    } finally { setLoading(false); }
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete?')) return;
-    await testimonialsAPI.delete(id).catch(() => {});
+    try {
+      await testimonialsAPI.delete(id);
+      toast.success('Testimonial deleted');
+    } catch (err) {
+      toast.error(apiError(err, 'Could not delete the testimonial. Please try again.'));
+    }
     fetchData();
   };
 

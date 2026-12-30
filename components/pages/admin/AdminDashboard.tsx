@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle, Clock, AlertCircle, RefreshCw, User, Phone, Mail, Monitor, Stethoscope, Send } from 'lucide-react';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout/AdminLayout';
+import { EmailHealthBanner, LoadErrorBanner, loadErrorMessage } from '@/components/AdminLayout/AdminAlerts';
 import { appointmentsAPI } from '@/lib/api';
 import type { Appointment } from '@/lib/types';
 import { STATUS_LABELS, bookingTypeOf } from '@/lib/types';
@@ -12,30 +13,19 @@ const AdminDashboard: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [loadError, setLoadError] = useState<string>('');
 
   const fetchLiveAppointments = async (showLoading = false) => {
     if (showLoading) setLoading(true);
     try {
       const res = await appointmentsAPI.getAll({ limit: 500 });
-      const apiData: Appointment[] = res.data?.data || [];
-
-      // Local fallback merge
-      let localData: Appointment[] = [];
-      try {
-        localData = JSON.parse(localStorage.getItem('kayal_local_appointments') || '[]');
-      } catch { }
-      const existingIds = new Set(apiData.map(a => a._id));
-      const merged = [...apiData, ...localData.filter(l => !existingIds.has(l._id))];
-
-      setAppointments(merged);
+      // The server is the only source of truth: no copies kept in this browser.
+      setAppointments(res.data?.data || []);
       setLastUpdated(new Date().toLocaleTimeString());
-    } catch {
-      try {
-        const local: Appointment[] = JSON.parse(localStorage.getItem('kayal_local_appointments') || '[]');
-        setAppointments(local);
-      } catch {
-        setAppointments([]);
-      }
+      setLoadError('');
+    } catch (err) {
+      // Keep the last good numbers on screen and say they couldn't be refreshed.
+      setLoadError(loadErrorMessage(err, 'the latest bookings'));
     } finally {
       if (showLoading) setLoading(false);
     }
@@ -89,12 +79,12 @@ const AdminDashboard: React.FC = () => {
               borderRadius: '50px',
               fontSize: '0.78rem',
               fontWeight: 600,
-              background: '#dcfce7',
-              color: '#15803d',
-              border: '1px solid #86efac'
+              background: loadError ? '#fee2e2' : '#dcfce7',
+              color: loadError ? '#b91c1c' : '#15803d',
+              border: `1px solid ${loadError ? '#fca5a5' : '#86efac'}`
             }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', animation: 'pulse 1.5s infinite' }} />
-              Live Updates {lastUpdated && `(${lastUpdated})`}
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: loadError ? '#ef4444' : '#22c55e', animation: loadError ? undefined : 'pulse 1.5s infinite' }} />
+              {loadError ? 'Not up to date' : 'Live Updates'} {lastUpdated && `(${lastUpdated})`}
             </span>
 
             <button
@@ -118,6 +108,16 @@ const AdminDashboard: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {loadError && (
+          <LoadErrorBanner
+            message={loadError}
+            onRetry={() => fetchLiveAppointments(true)}
+            retrying={loading}
+            lastLoaded={lastUpdated || undefined}
+          />
+        )}
+        <EmailHealthBanner showWhenOk />
 
         {/* Stats Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>

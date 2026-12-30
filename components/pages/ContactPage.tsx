@@ -4,7 +4,6 @@ import React, { useState, useRef } from 'react';
 import { MapPin, Phone, Mail, Clock, Send, CheckCircle, Video, X, Star, Loader2, CheckCircle2, ExternalLink, Globe } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { appointmentsAPI, feedbackAPI } from '@/lib/api';
-import { sendRealtimeEmail } from '@/lib/emailjs';
 import { saveVideoBlob } from '@/lib/videoStorage';
 import {
   COUNTRY_PHONE_LIST,
@@ -340,14 +339,7 @@ const ContactPage: React.FC = () => {
         bc.close();
       } catch { }
 
-      // 5. Send real-time confirmation email to user in background (non-blocking)
-      sendRealtimeEmail({
-        name: form.name,
-        email: form.email,
-        phone: fullPhone,
-        subject: form.subject || 'General Inquiry',
-        message: form.message,
-      }).catch((emailErr) => console.warn('Email notification error:', emailErr));
+      // The server emails a receipt to the visitor and a notice to the clinic.
       setSent(true);
     } catch {
       setErrors(prev => ({ ...prev, submit: 'Something went wrong while sending your message. Please try again.' }));

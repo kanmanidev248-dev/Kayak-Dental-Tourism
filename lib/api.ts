@@ -81,6 +81,15 @@ export const appointmentsAPI = {
   /** Turn an online consultation into a confirmed clinic appointment. */
   bookVisit: (id: string, data: { appointmentDate: string; appointmentTime: string; serviceName?: string; adminNote?: string }) =>
     api.post(`/appointments/${id}/book-visit`, data),
+  /** Send the patient's email again: the current status email, or the booking confirmation. */
+  resendEmail: (id: string, kind: 'status' | 'confirmation' = 'status') => api.post(`/appointments/${id}/email`, { kind }),
+};
+
+// ── Website email (admin) ─────────────────────────────
+export const emailAPI = {
+  /** Settings summary, mail-server login check and recent send results. `check` forces a fresh login check. */
+  status: (check = false) => api.get('/email', { params: check ? { check: 1 } : {} }),
+  sendTest: () => api.post('/email/test'),
 };
 
 // ── Testimonials ──────────────────────────────────────

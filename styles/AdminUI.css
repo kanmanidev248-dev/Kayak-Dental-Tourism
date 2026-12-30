@@ -302,3 +302,54 @@ input[type="file"].admin-input { height: auto; padding: 0.5rem; font-size: 0.82r
   .admin-table td:nth-child(4) { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
   .admin-table td:nth-child(2) { white-space: normal !important; font-size: 0.8rem; color: #6b7280; }
 }
+
+/* ── Alerts: load errors and website email status (components/AdminLayout/AdminAlerts.tsx) ── */
+.admin-alert {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 12px;
+  border: 1.5px solid;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.admin-alert--error { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+.admin-alert--warning { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+.admin-alert--ok { background: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+.admin-alert__icon { flex-shrink: 0; margin-top: 2px; }
+.admin-alert__body { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; overflow-wrap: anywhere; }
+.admin-alert__meta { font-size: 0.78rem; opacity: 0.85; }
+.admin-alert__buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.admin-alert__buttons .admin-btn,
+.admin-alert__action { height: 36px; font-size: 0.8rem; }
+.admin-alert__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.admin-alert__list { margin: 0.4rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+.admin-alert__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+}
+.admin-email-toast { display: flex; flex-direction: column; gap: 0.35rem; max-width: 340px; }
+.admin-email-toast .admin-btn { height: 32px; font-size: 0.78rem; align-self: flex-start; margin-top: 0.2rem; }

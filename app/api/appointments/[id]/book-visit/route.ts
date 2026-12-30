@@ -1,7 +1,7 @@
 import { requireAdmin } from '@/lib/server/auth';
 import { json, notFound, readJson, type Ctx } from '@/lib/server/http';
 import { cleanStr, DATE_RE, todayInIST } from '@/lib/server/security';
-import { sendStatusNotificationEmail } from '@/lib/server/email';
+import { sendStatusEmail, type EmailResult } from '@/lib/server/email';
 import { ANY_DOCTOR, appointmentStore, computeBookedTimes, isClockSlot, slotKey, STATUS_FLOWS } from '@/lib/server/content/appointments';
 
 /**
@@ -54,21 +54,11 @@ export async function POST(req: Request, { params }: Ctx<{ id: string }>) {
     });
     const updated = await appointmentStore.update(consultation.id, { status: 'booked_visit', linkedAppointmentId: visit.id });
 
-    if (consultation.email) {
-      sendStatusNotificationEmail({
-        patientName: consultation.patientName,
-        email: consultation.email,
-        phone: consultation.phone,
-        serviceName,
-        appointmentDate: new Date(visit.appointmentDate),
-        appointmentTime,
-        status: 'confirmed',
-        previousStatus: consultation.status,
-        adminNote: adminNote || undefined,
-      }).catch((err) => console.error('Error sending visit confirmation email:', err));
-    }
+    // "Your appointment is confirmed" for the new clinic visit; the result goes back to the admin panel.
+    let email: EmailResult | undefined;
+    if (visit.email) email = await sendStatusEmail(visit);
 
-    return json({ success: true, data: { consultation: updated, appointment: visit }, message: 'Clinic visit booked and confirmed.' }, 201);
+    return json({ success: true, data: { consultation: updated, appointment: visit }, email, message: 'Clinic visit booked and confirmed.' }, 201);
   } catch (error) {
     console.error('bookVisitFromConsultation error:', error);
     return json({ success: false, message: 'Failed to book the clinic visit' }, 500);
