@@ -58,7 +58,7 @@ const journeySteps = [
 ];
 
 const qualityStandards = [
-  { id: 1, title: 'ISO 9001 Certified', icon: <Award className="w-8 h-8 text-cyan-400" /> },
+  { id: 1, title: 'Qualified dental surgeons', icon: <Award className="w-8 h-8 text-cyan-400" /> },
   { id: 2, title: 'International-grade sterilization', icon: <ShieldCheck className="w-8 h-8 text-cyan-400" /> },
   { id: 3, title: 'Premium implant systems', icon: <CheckCircle2 className="w-8 h-8 text-cyan-400" />, sub: 'Nobel Biocare, Straumann' },
   { id: 4, title: 'Digital imaging & planning', icon: <Award className="w-8 h-8 text-cyan-400" /> },

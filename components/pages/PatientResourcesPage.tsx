@@ -75,7 +75,7 @@ const PatientResourcesPage: React.FC = () => {
 
   const faqs = {
     medical: [
-      { question: "Is dental care quality comparable to Western countries?", answer: "Yes, our dentists are internationally trained, and we use the exact same globally recognized materials and technology as top clinics in the US, UK, and Australia." },
+      { question: "Is dental care quality comparable to Western countries?", answer: "Yes, our dental surgeons are fellowship-trained, and we use the exact same globally recognized materials and technology as top clinics in the US, UK, and Australia." },
       { question: "How long will I need to stay?", answer: "Treatment durations vary, but most procedures like implants or full mouth restorations require a stay of 5 - 14 days. We provide precise timelines during your virtual consultation." },
       { question: "Are materials same quality?", answer: "Absolutely. We exclusively use premium, FDA-approved materials from world-leading brands including Nobel Biocare, Straumann, and Ivoclar." },
       { question: "Will I have a dedicated coordinator?", answer: "Yes, from your first inquiry to your journey home, a dedicated patient coordinator will assist you with planning, logistics, and any questions." },

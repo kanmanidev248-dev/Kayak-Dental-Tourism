@@ -141,9 +141,9 @@ const SLUG_DATA: Record<string, Partial<Service>> = {
   'pediatric-dentistry': {
     name: 'Pediatric Dentistry',
     shortDescription: 'Gentle, fun dental care specially designed for children from toddlers to teens.',
-    description: 'Pediatric dentistry focuses on the oral health of infants, children, and adolescents. Our compassionate pediatric specialists ensure a calm, friendly, and fear-free environment while safeguarding developing teeth.',
+    description: 'Pediatric dentistry focuses on the oral health of infants, children, and adolescents. Our gentle, caring dentists ensure a calm, friendly, and fear-free environment while safeguarding developing teeth.',
     benefits: [
-      'Child-friendly, fear-free environment with gentle pediatric dentists',
+      'Child-friendly, fear-free environment with gentle, caring dentists',
       'Early cavity detection and painless preventive treatments',
       'Fluoride varnish & dental sealants protect tooth grooves',
       'Habit correction for thumb-sucking and mouth breathing',
@@ -253,7 +253,7 @@ const SLUG_DATA: Record<string, Partial<Service>> = {
   'oral-surgery': {
     name: 'Oral & Maxillofacial Surgery',
     shortDescription: 'Expert surgical solutions for complex wisdom teeth, jaw, and facial conditions.',
-    description: 'Oral and maxillofacial surgery provides advanced surgical management of impacted wisdom teeth, bone loss, facial trauma, corrective jaw conditions, and oral cysts. Performed under gentle local anesthesia or conscious sedation by our chief MDS maxillofacial surgeons.',
+    description: 'Oral and maxillofacial surgery provides advanced surgical management of impacted wisdom teeth, bone loss, facial trauma, corrective jaw conditions, and oral cysts. Performed under gentle local anesthesia or conscious sedation by our experienced dental surgeons.',
     benefits: [
       'Immediate relief from wisdom tooth impaction, infection, and pericoronitis',
       'Painless surgical extractions using minimally invasive piezo surgery',

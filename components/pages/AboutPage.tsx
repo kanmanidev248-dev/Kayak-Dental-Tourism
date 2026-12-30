@@ -57,7 +57,7 @@ const AboutPage: React.FC = () => {
 
   const stats = [
     { icon: <Users size={32} />, value: "5000+", label: "Happy Patients" },
-    { icon: <Award size={32} />, value: "15+", label: "Expert Doctors" },
+    { icon: <Award size={32} />, value: "2", label: "Expert Dentists" },
     { icon: <Clock size={32} />, value: "10+", label: "Years Experience" }
   ];
 
@@ -202,7 +202,7 @@ const AboutPage: React.FC = () => {
           <motion.div className="text-center mb-12" {...fadeInUp}>
             <div className="badge badge-purple mb-4">Our Team</div>
             <h2 className="section-title">Meet Our Expert Specialists</h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">Our multidisciplinary team of highly qualified specialists works together to provide comprehensive care tailored to your unique needs.</p>
+            <p className="text-gray-600 max-w-2xl mx-auto">Our qualified dental surgeons work together to provide comprehensive care tailored to your unique needs.</p>
           </motion.div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(280px, 100%), 1fr))', gap: '1.75rem' }}>

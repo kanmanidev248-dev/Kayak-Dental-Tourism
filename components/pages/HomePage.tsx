@@ -292,7 +292,7 @@ const HomePage: React.FC = () => {
               <div className="hero__stats">
                 <StatItem value="5000+" label="Happy Patients" />
                 <div className="hero__stat-divider" />
-                <StatItem value="15+" label="Expert Doctors" />
+                <StatItem value="2" label="Expert Dentists" />
                 <div className="hero__stat-divider" />
                 <StatItem value="10+" label="Years Experience" />
               </div>
@@ -349,28 +349,28 @@ const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* 2 - Accreditation */}
+            {/* 2 - Expert Care */}
             <div className="highlight-item-v5">
               <div className="highlight-item-v5__icon-wrap-img">
                 <ShieldCheck size={36} className="highlight-item-v5__icon-svg-single" />
               </div>
               <div className="highlight-item-v5__content">
-                <h3 className="highlight-item-v5__title" style={{ color: '#350d58' }}>Accreditation</h3>
+                <h3 className="highlight-item-v5__title" style={{ color: '#350d58' }}>Expert Care</h3>
                 <p className="highlight-item-v5__desc" style={{ color: '#350d58' }}>
-                  NABH-accredited clinic certified in implantology, orthodontics &amp; oral surgery.
+                  Fellowship-trained dental surgeons for root canal and complete dental care.
                 </p>
               </div>
             </div>
 
-            {/* 3 - Global Expert */}
+            {/* 3 - Global Care */}
             <div className="highlight-item-v5">
               <div className="highlight-item-v5__icon-wrap-img">
                 <Globe size={36} className="highlight-item-v5__icon-svg-single" />
               </div>
               <div className="highlight-item-v5__content">
-                <h3 className="highlight-item-v5__title" style={{ color: '#350d58' }}>Global Expert</h3>
+                <h3 className="highlight-item-v5__title" style={{ color: '#350d58' }}>Global Care</h3>
                 <p className="highlight-item-v5__desc" style={{ color: '#350d58' }}>
-                  Internationally trained specialist surgeons creating confident smiles worldwide.
+                  Caring for local and international patients, creating confident smiles worldwide.
                 </p>
               </div>
             </div>
@@ -603,7 +603,7 @@ const HomePage: React.FC = () => {
               </h2>
               <h3 className="why-us-v4__subtitle">World-Class Treatments at 70% Lower Cost</h3>
               <p className="why-us-v4__desc">
-                India is the leading destination for dental tourism. At Kayal Dental Care, we combine internationally trained specialists, advanced digital technology, and sterile hospital standards to deliver premium care.
+                India is the leading destination for dental tourism. At Kayal Dental Care, we combine fellowship-trained dental surgeons, advanced digital technology, and sterile hospital standards to deliver premium care.
               </p>
 
               {/* Action Buttons: Desktop = 2 Pills + CTA Button, Mobile = 2 Side-by-Side Pills + CTA */}
@@ -839,7 +839,7 @@ const HomePage: React.FC = () => {
               <div className="travel-step-card__content">
                 <h3 className="travel-step-card__title">3. World-Class Dental Care</h3>
                 <p className="travel-step-card__desc">
-                  Painless procedures performed by certified specialists using Swiss &amp; German premium materials.
+                  Painless procedures performed by qualified dental surgeons using Swiss &amp; German premium materials.
                 </p>
                 <span className="travel-step-card__tag">70% Cost Savings</span>
               </div>

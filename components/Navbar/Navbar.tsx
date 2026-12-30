@@ -82,9 +82,9 @@ const SEARCH_DATABASE: SearchItem[] = [
   // Dental Tourism
   { title: 'Dental Tourism in India', category: 'Dental Tourism', description: 'World-class dental treatment at up to 70% lower costs', path: '/dental-tourism', keywords: ['tourism', 'international', 'travel', 'savings', 'foreigner'] },
   { title: 'Cost Comparison', category: 'Dental Tourism', description: 'Compare dental treatment costs in India vs USA, UK & Australia', path: '/dental-tourism#cost-comparison', keywords: ['pricing', 'cost', 'savings', 'usa', 'uk', 'australia', 'rates'] },
-  { title: 'Why Choose India', category: 'Dental Tourism', description: 'International standards, zero waiting list, expert specialists', path: '/dental-tourism#why-india', keywords: ['benefits', 'standards', 'accredited', 'hygiene'] },
+  { title: 'Why Choose India', category: 'Dental Tourism', description: 'International standards, zero waiting list, expert specialists', path: '/dental-tourism#why-india', keywords: ['benefits', 'standards', 'quality', 'hygiene'] },
   { title: 'Patient Journey', category: 'Dental Tourism', description: 'Step-by-step travel, treatment, and recovery roadmap', path: '/dental-tourism#journey', keywords: ['roadmap', 'steps', 'timeline', 'process'] },
-  { title: 'Quality & Safety Standards', category: 'Dental Tourism', description: 'ISO certified sterilization and advanced digital diagnostics', path: '/dental-tourism#safety', keywords: ['sterilization', 'hygiene', 'safety', 'iso'] },
+  { title: 'Quality & Safety Standards', category: 'Dental Tourism', description: 'International-grade sterilization and advanced digital diagnostics', path: '/dental-tourism#safety', keywords: ['sterilization', 'hygiene', 'safety', 'iso'] },
 
   // Patient Resources
   { title: 'Medical Visa Guide', category: 'Patient Resources', description: 'E-Medical Visa assistance and required documents', path: '/patient-resources#visa', keywords: ['visa', 'embassy', 'invitation letter', 'travel documents'] },
