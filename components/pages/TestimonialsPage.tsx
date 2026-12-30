@@ -5,30 +5,8 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { SITE_VIDEOS, videoPoster } from '@/lib/siteVideos';
 import { Star, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { testimonialsAPI, feedbackAPI } from '@/lib/api';
-import type { Testimonial } from '@/lib/types';
-import { getPublishedVideos, getVideoBlobUrl } from '@/lib/videoStorage';
-import { isWrittenTestimonial, testimonialVideoUrl } from '@/lib/testimonialVideo';
+import { feedbackAPI } from '@/lib/api';
 import '@/styles/DentalTourismPage.css';
-
-const DEMO: Testimonial[] = [
-  {
-    _id: '1',
-    patientName: 'Prashansa Meyn (Odense, Denmark)',
-    review: 'I visited Kayal Dental Clinic where Dr. Sahana treated me for multiple root canals, crown placements, and a tooth extraction which was absolutely painless. Before the treatment, I had serious difficulty chewing solid foods, and now I can comfortably eat any food! The entire team at Kayal Dental was extremely empathetic, welcoming, and even adjusted appointment timings to fit my vacation schedule. A heartfelt thank you to Dr. Sahana and the whole team!',
-    rating: 5,
-    status: 'active',
-    createdAt: ''
-  },
-  {
-    _id: '2',
-    patientName: 'Tony',
-    review: 'I work in Denmark and came to Kayal Dental Clinic for dental checkups and treatments after my wife had an amazing experience with Dr. Sahana. Dr. Sahana, Dr. Usha, and Dr. Bhaskar performed my root canal procedures in a very gentle and completely painless manner. We are all extremely happy with the results. I highly recommend Kayal Dental Clinic for international patients from anywhere in the world!',
-    rating: 5,
-    status: 'active',
-    createdAt: ''
-  },
-];
 
 interface VideoItem {
   id: string;
@@ -76,40 +54,11 @@ const REAL_VIDEOS: VideoItem[] = [
   },
 ];
 
-const LONG_REVIEW = 260;
-
-const WrittenReview: React.FC<{ t: Testimonial }> = ({ t }) => {
-  const [open, setOpen] = useState(false);
-  const long = t.review.length > LONG_REVIEW;
-  return (
-    <article className="written-review">
-      <div className="written-review__stars" aria-label={`${t.rating} out of 5 stars`}>
-        {Array.from({ length: t.rating }).map((_, i) => (
-          <Star key={i} size={15} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />
-        ))}
-      </div>
-      <p className={`written-review__text ${long && !open ? 'is-clamped' : ''}`}>“{t.review}”</p>
-      {long && (
-        <button type="button" className="written-review__more" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-          {open ? 'Show less' : 'Read more'}
-        </button>
-      )}
-      <div className="written-review__name">
-        <CheckCircle2 size={14} color="#25D366" aria-hidden="true" /> {t.patientName}
-      </div>
-    </article>
-  );
-};
-
 const TestimonialsPage: React.FC = () => {
   const router = useRouter();
-  const [testimonials, setTestimonials] = useState<Testimonial[] | null>(null);
   const [videoList, setVideoList] = useState<VideoItem[]>(REAL_VIDEOS);
-
-  // Admin-managed testimonials win; demo list only when the server is unreachable.
-  const list = testimonials ?? [];
-  const written = list.filter(isWrittenTestimonial);
-  const avg = list.length ? (list.reduce((a, t) => a + t.rating, 0) / list.length).toFixed(1) : '5.0';
+  const [ratings, setRatings] = useState<number[]>([]);
+  const avg = ratings.length ? (ratings.reduce((a, r) => a + r, 0) / ratings.length).toFixed(1) : '5.0';
 
   const resolveVideoUrl = (url?: string): string => {
     if (!url) return '';
@@ -121,116 +70,37 @@ const TestimonialsPage: React.FC = () => {
     return url;
   };
 
+  /** Patient Reviews: video feedback the clinic chose to show (Admin → Patient Feedback), then the clinic's own videos. */
   const loadAllVideos = async () => {
+    const userVideos: VideoItem[] = [];
     try {
-      const userVideos: VideoItem[] = [];
-      const seenIds = new Set<string>();
-
-      // 0. Testimonials added in Admin → Testimonials (written reviews; some have a video).
-      let adminList: Testimonial[] = [];
-      try {
-        const r = await testimonialsAPI.getAll();
-        adminList = Array.isArray(r.data?.data) ? r.data.data : [];
-        setTestimonials(adminList);
-      } catch {
-        // Keep what is on screen; the demo list only when nothing has loaded yet.
-        setTestimonials(prev => prev ?? DEMO);
-      }
-
-      // 1. Fetch published reviews directly from backend API
-      try {
-        const res = await feedbackAPI.getPublished();
-        const serverFeedbacks = res.data?.data;
-        if (Array.isArray(serverFeedbacks)) {
-          for (const f of serverFeedbacks) {
-            if (f.isPublishedToTestimonials && (f.videoUrl || f.videoKey)) {
-              let videoSrc = '';
-              if (f.videoUrl) {
-                videoSrc = resolveVideoUrl(f.videoUrl);
-              } else if (f.videoKey) {
-                videoSrc = (await getVideoBlobUrl(f.videoKey)) || '';
-              }
-
-              if (videoSrc) {
-                seenIds.add(f._id);
-                userVideos.push({
-                  id: f._id,
-                  name: f.name,
-                  location: 'Verified Patient',
-                  tag: f.subject || 'Patient Review',
-                  videoSrc: videoSrc,
-                  stars: f.rating || 5,
-                  message: f.message,
-                  isUserSubmitted: true,
-                });
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Backend feedback fetch notice for testimonials:', err);
-      }
-
-      // 2. Also check local published videos fallback (for offline or local IndexedDB)
-      try {
-        const published = getPublishedVideos();
-        for (const pub of published) {
-          if (!seenIds.has(pub._id) && !seenIds.has(pub.feedbackId)) {
-            let blobUrl = '';
-            if (pub.videoUrl) {
-              blobUrl = resolveVideoUrl(pub.videoUrl);
-            } else if (pub.videoKey) {
-              blobUrl = (await getVideoBlobUrl(pub.videoKey)) || '';
-            }
-
-            if (blobUrl) {
-              seenIds.add(pub._id);
-              userVideos.push({
-                id: pub._id,
-                name: pub.patientName,
-                location: pub.location || 'Verified Patient Review',
-                tag: pub.tag || 'Patient Feedback',
-                videoSrc: blobUrl,
-                stars: pub.rating || 5,
-                message: pub.message,
-                isUserSubmitted: true,
-              });
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Local published videos check:', err);
-      }
-
-      // 3. Video testimonials added in the admin panel.
-      const seenSrc = new Set(userVideos.map(v => v.videoSrc));
-      for (const t of adminList) {
-        const src = testimonialVideoUrl(t);
-        if (!src || seenSrc.has(src)) continue;
-        seenSrc.add(src);
+      const res = await feedbackAPI.getPublished();
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      for (const f of list) {
+        const videoSrc = resolveVideoUrl(f.videoUrl);
+        if (!f.isPublishedToTestimonials || !videoSrc) continue; // only feedback with a video
         userVideos.push({
-          id: 't_' + t._id,
-          name: t.patientName,
+          id: f._id,
+          name: f.name,
           location: 'Verified Patient',
-          tag: 'Patient Review',
-          videoSrc: src,
-          stars: t.rating || 5,
-          message: t.review,
+          tag: f.subject || 'Patient Review',
+          videoSrc,
+          stars: f.rating || 5,
+          message: f.message,
           isUserSubmitted: true,
         });
       }
-
-      const combined = [...userVideos, ...REAL_VIDEOS];
-      const key = (l: VideoItem[]) => l.map(v => `${v.id}|${v.videoSrc}`).join(',');
-      setVideoList(prev => (key(prev) === key(combined) ? prev : combined));
+      setRatings(userVideos.map(v => v.stars));
     } catch (err) {
-      console.error('Failed to load published videos:', err);
-      setVideoList(REAL_VIDEOS);
+      console.warn('Patient reviews could not be loaded:', err);
     }
+    const combined = [...userVideos, ...REAL_VIDEOS];
+    const key = (l: VideoItem[]) => l.map(v => `${v.id}|${v.videoSrc}`).join(',');
+    setVideoList(prev => (key(prev) === key(combined) ? prev : combined));
   };
 
   useEffect(() => {
-    loadAllVideos(); // also loads the written testimonials
+    loadAllVideos();
 
     // Refresh when the visitor returns to this tab (no constant background polling).
     const onVisible = () => { if (document.visibilityState === 'visible') loadAllVideos(); };
@@ -839,24 +709,6 @@ const TestimonialsPage: React.FC = () => {
           </div>
         </div>
       </section>
-
-      {/* ── Written reviews (added in Admin → Testimonials) ── */}
-      {written.length > 0 && (
-        <section id="written-reviews" className="section written-reviews">
-          <div className="container">
-            <div style={{ textAlign: 'center', marginBottom: '2.25rem' }}>
-              <div className="badge badge-purple" style={{ marginBottom: '0.75rem', display: 'inline-flex' }}>Patient Reviews</div>
-              <h2 className="section-title">In Our Patients’ Words</h2>
-              <p style={{ color: 'var(--gray-600)', maxWidth: '600px', margin: '0.5rem auto 0' }}>
-                Reviews our patients wrote about their treatment at Kayal Dental Care.
-              </p>
-            </div>
-            <div className="written-reviews__grid">
-              {written.map(t => <WrittenReview key={t._id} t={t} />)}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ── CTA Section ── */}
       <section className="about-cta">

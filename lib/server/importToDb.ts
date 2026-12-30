@@ -176,25 +176,6 @@ export const importDiskDataToDb = async (_opts: { withMedia?: boolean } = {}) =>
     summary.services = `${seen.size} imported`;
   } else summary.services = 'already had data — skipped';
 
-  // Testimonials
-  if ((await prisma.testimonial.count()) === 0) {
-    const rows = readJson('testimonials.json');
-    for (const t of rows) {
-      await prisma.testimonial.create({
-        data: {
-          ...keepId(t),
-          patientName: String(t.patientName || 'Patient'),
-          review: String(t.review || ''),
-          rating: Math.min(Math.max(parseInt(t.rating, 10) || 5, 1), 5),
-          image: String(t.image || ''),
-          status: status(t.status),
-          createdAt: date(t.createdAt),
-        },
-      });
-    }
-    summary.testimonials = `${rows.length} imported`;
-  } else summary.testimonials = 'already had data — skipped';
-
   // FAQs
   if ((await prisma.fAQ.count()) === 0) {
     const rows = readJson('faqs.json');

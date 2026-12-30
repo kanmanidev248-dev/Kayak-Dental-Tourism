@@ -42,7 +42,7 @@ Create the tables: hPanel → **Databases** → **phpMyAdmin** → select the da
    - `NEXT_PUBLIC_SITE_URL=https://kayaldentalcare.com`: one address only (not a comma-separated list). The website and API share this address, so no CORS or extra origins are needed.
 4. Connect the domain `kayaldentalcare.com` (and `www.kayaldentalcare.com`) to the app and deploy.
 
-On its first start against the empty database, the app creates the admin user from `ADMIN_EMAIL`/`ADMIN_PASSWORD` and imports the doctors, services, FAQs and testimonials from `data/*.json`.
+On its first start against the empty database, the app creates the admin user from `ADMIN_EMAIL`/`ADMIN_PASSWORD` and imports the doctors, services and FAQs from `data/*.json`.
 
 ## 3. Check everything
 

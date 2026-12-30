@@ -1,25 +1,29 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import {
-  MessageSquare, Trash2, Mail, Phone, Calendar, RefreshCw, CheckCircle,
-  Search, User, Video, Play, UploadCloud, X, ShieldCheck, Star
-} from 'lucide-react';
-import { toast as notify } from 'react-hot-toast';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar, CheckCircle, Mail, MessageSquare, Phone, Plus, Search, Star, Trash2, Video, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 import AdminLayout from '@/components/AdminLayout/AdminLayout';
+import { AdminModal, AdminPageHeader, Field, StatusToggle } from '@/components/AdminLayout/AdminUI';
 import { LoadErrorBanner, loadErrorMessage } from '@/components/AdminLayout/AdminAlerts';
 import { apiError } from '@/lib/apiError';
-import { testimonialsAPI, feedbackAPI } from '@/lib/api';
+import { appointmentsAPI, feedbackAPI } from '@/lib/api';
 import {
-  getVideoBlobUrl,
-  publishVideo,
-  unpublishVideo,
-  getPublishedVideos
-} from '@/lib/videoStorage';
+  COUNTRY_PHONE_LIST,
+  getCountryConfig,
+  validateEmail,
+  validateFullName,
+  validatePhoneNumber,
+} from '@/lib/phoneValidation';
+
+/*
+ * Patient Feedback: messages (with a video) sent from the Contact page, and reviews the clinic adds
+ * itself with "Add Feedback". The "Shown on website" switch decides which video reviews appear in
+ * Patient Reviews on the website's Testimonials and Dental Tourism pages.
+ */
 
 interface FeedbackItem {
   _id: string;
-  serverAppointmentId?: number;
   name: string;
   phone: string;
   email: string;
@@ -29,785 +33,445 @@ interface FeedbackItem {
   status?: string;
   createdAt: string;
   hasVideo?: boolean;
-  videoKey?: string;
-  videoUrl?: string;
-  videoName?: string;
-  videoSize?: string;
+  videoUrl?: string | null;
+  videoName?: string | null;
+  videoSize?: string | null;
   isPublishedToTestimonials?: boolean;
 }
 
+type Filter = 'all' | 'shown' | 'hidden' | 'new';
 
+const MAX_VIDEO_MB = 50;
+const isVideoFile = (file: File) =>
+  file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv|avi|3gp|ogv)$/i.test(file.name);
+
+/** Links to our own /uploads folder are made relative, so they work on any domain. */
+const playableUrl = (url?: string | null) => {
+  if (!url) return '';
+  const i = url.indexOf('/uploads/');
+  return i > 0 && /^https?:\/\//i.test(url) ? url.slice(i) : url;
+};
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const Stars: React.FC<{ value: number; size?: number }> = ({ value, size = 14 }) => (
+  <span className="feedback-card__stars" aria-label={`${value} out of 5 stars`}>
+    {[1, 2, 3, 4, 5].map((i) => (
+      <Star key={i} size={size} fill={i <= value ? '#f59e0b' : '#e5e7eb'} color={i <= value ? '#d97706' : '#d1d5db'} aria-hidden="true" />
+    ))}
+  </span>
+);
+
+/* ── Add Feedback form (same fields as the Contact page) ─────────────────── */
+
+const EMPTY_FORM = { name: '', phone: '', email: '', subject: '', message: '', rating: 5, showOnWebsite: true };
+
+const AddFeedbackModal: React.FC<{ onClose: () => void; onAdded: (item: FeedbackItem) => void }> = ({ onClose, onAdded }) => {
+  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [country, setCountry] = useState('India');
+  const [video, setVideo] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const cfg = getCountryConfig(country);
+  const maxDigits = Math.max(...(cfg.digitLengths || [10]));
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const set = (k: keyof typeof EMPTY_FORM, v: string | number | boolean) => {
+    setForm((p) => ({ ...p, [k]: v }));
+    setErrors((e) => ({ ...e, [k]: '' }));
+  };
+
+  const chooseVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!isVideoFile(file)) return setErrors((x) => ({ ...x, video: 'Please choose a video file (MP4, MOV or WebM).' }));
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+      return setErrors((x) => ({ ...x, video: `This video is larger than ${MAX_VIDEO_MB} MB. Please choose a shorter or smaller video.` }));
+    }
+    setErrors((x) => ({ ...x, video: '' }));
+    setVideo(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
+  const validate = () => {
+    const e: Record<string, string> = {};
+    const n = validateFullName(form.name);
+    if (!n.isValid) e.name = n.error || 'Please enter the patient’s name.';
+    const ph = validatePhoneNumber(form.phone, country);
+    if (!ph.isValid) e.phone = ph.error || 'Please enter a valid phone number.';
+    const em = validateEmail(form.email);
+    if (!em.isValid) e.email = em.error || 'Please enter a valid email address.';
+    if (form.message.trim().length < 5) e.message = 'Please write the patient’s feedback (at least 5 characters).';
+    if (!video) e.video = 'Please add the patient’s feedback video.';
+    return e;
+  };
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length || !video) return;
+    setSaving(true);
+    try {
+      // 1. Upload the video.
+      setUploadPct(0);
+      const up = new FormData();
+      up.append('files', video);
+      let url: string | undefined;
+      try {
+        const res = await appointmentsAPI.uploadAttachments(up, (p) => setUploadPct(Math.min(p, 99)));
+        url = res.data?.files?.[0]?.url;
+      } catch (err) {
+        setErrors((x) => ({ ...x, video: apiError(err, 'The video could not be uploaded. Check the internet connection and try again.') }));
+        return;
+      }
+      if (!url) {
+        setErrors((x) => ({ ...x, video: 'The video could not be uploaded. Please try again.' }));
+        return;
+      }
+      setUploadPct(null);
+
+      // 2. Save the feedback.
+      const ph = validatePhoneNumber(form.phone, country);
+      const res = await feedbackAPI.create({
+        addedByAdmin: true,
+        showOnWebsite: form.showOnWebsite,
+        name: form.name.trim(),
+        phone: ph.formatted || `${cfg.code} ${form.phone.trim()}`,
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+        rating: form.rating,
+        videoUrl: url,
+        videoName: video.name,
+        videoSize: `${(video.size / (1024 * 1024)).toFixed(1)} MB`,
+      });
+      onAdded(res.data.data);
+    } catch (err) {
+      toast.error(apiError(err, 'The feedback could not be saved. Please try again.'));
+    } finally {
+      setSaving(false);
+      setUploadPct(null);
+    }
+  };
+
+  const close = () => { if (!saving) onClose(); };
+
+  return (
+    <AdminModal
+      title="Add Feedback"
+      onClose={close}
+      wide
+      footer={
+        <>
+          <button type="button" className="admin-btn admin-btn--ghost" onClick={close} disabled={saving}>Cancel</button>
+          <button type="submit" form="add-feedback-form" className="admin-btn admin-btn--primary" disabled={saving}>
+            {uploadPct !== null ? `Uploading video ${uploadPct}%…` : saving ? 'Saving…' : 'Add Feedback'}
+          </button>
+        </>
+      }
+    >
+      <form id="add-feedback-form" onSubmit={submit} className="admin-form-grid" noValidate>
+        <Field label="Full name" required>
+          <input className="admin-input" value={form.name} maxLength={100} autoComplete="off" onChange={(e) => set('name', e.target.value)} aria-invalid={!!errors.name} />
+          {errors.name && <span className="admin-field__error">{errors.name}</span>}
+        </Field>
+        <Field label="Email" required>
+          <input className="admin-input" type="email" value={form.email} maxLength={254} autoComplete="off" onChange={(e) => set('email', e.target.value)} aria-invalid={!!errors.email} />
+          {errors.email && <span className="admin-field__error">{errors.email}</span>}
+        </Field>
+        <Field label="Phone / WhatsApp" required full>
+          <span className="feedback-phone">
+            <select
+              className="admin-input feedback-phone__country"
+              value={country}
+              aria-label="Country code"
+              onChange={(e) => { setCountry(e.target.value); set('phone', ''); }}
+            >
+              {COUNTRY_PHONE_LIST.map((c) => (
+                <option key={c.id} value={c.id}>{c.flag} {c.code} ({c.country})</option>
+              ))}
+            </select>
+            <input
+              className="admin-input"
+              type="tel"
+              inputMode="numeric"
+              placeholder={cfg.placeholder}
+              value={form.phone}
+              maxLength={maxDigits}
+              onChange={(e) => set('phone', e.target.value.replace(/\D/g, '').slice(0, maxDigits))}
+              aria-invalid={!!errors.phone}
+            />
+          </span>
+          {errors.phone && <span className="admin-field__error">{errors.phone}</span>}
+        </Field>
+        <Field label="Subject" full>
+          <input className="admin-input" value={form.subject} maxLength={150} placeholder="For example: Dental implants" onChange={(e) => set('subject', e.target.value)} />
+        </Field>
+        <Field label="Message" required full>
+          <textarea className="admin-input" rows={4} value={form.message} maxLength={3000} onChange={(e) => set('message', e.target.value)} aria-invalid={!!errors.message} />
+          {errors.message && <span className="admin-field__error">{errors.message}</span>}
+        </Field>
+        <Field label="Rating">
+          <select className="admin-input" value={form.rating} onChange={(e) => set('rating', Number(e.target.value))}>
+            {[5, 4, 3, 2, 1].map((r) => <option key={r} value={r}>{'★'.repeat(r)} {r} of 5</option>)}
+          </select>
+        </Field>
+        <Field label="On the website">
+          <select className="admin-input" value={form.showOnWebsite ? 'yes' : 'no'} onChange={(e) => set('showOnWebsite', e.target.value === 'yes')}>
+            <option value="yes">Show in Patient Reviews</option>
+            <option value="no">Hide for now</option>
+          </select>
+        </Field>
+
+        <div className="admin-field admin-field--full">
+          <span className="admin-field__label">Feedback video <span className="admin-field__req">*</span></span>
+          <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.webm,.m4v" onChange={chooseVideo} hidden />
+          {preview ? (
+            <div className="feedback-upload">
+              <video key={preview} src={preview} controls playsInline preload="metadata" className="feedback-upload__video" />
+              <div className="feedback-upload__row">
+                <span className="feedback-upload__name">{video?.name} ({((video?.size || 0) / (1024 * 1024)).toFixed(1)} MB)</span>
+                <button type="button" className="admin-btn admin-btn--ghost" onClick={() => fileRef.current?.click()} disabled={saving}>Replace</button>
+                <button type="button" className="admin-btn admin-btn--ghost feedback-upload__remove" disabled={saving}
+                  onClick={() => { setVideo(null); setPreview(''); }}>
+                  <X size={14} /> Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className={`feedback-upload__pick ${errors.video ? 'has-error' : ''}`} onClick={() => fileRef.current?.click()}>
+              <Video size={20} /> Choose the patient’s video
+            </button>
+          )}
+          <span className="admin-field__hint">MP4, MOV or WebM, up to {MAX_VIDEO_MB} MB.</span>
+          {errors.video && <span className="admin-field__error" role="alert">{errors.video}</span>}
+        </div>
+      </form>
+    </AdminModal>
+  );
+};
+
+/* ── Page ──────────────────────────────────────────────────────────────── */
 
 const AdminFeedback: React.FC = () => {
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
   const [search, setSearch] = useState('');
-  const [activeVideoItem, setActiveVideoItem] = useState<FeedbackItem | null>(null);
-  const [activeVideoBlobUrl, setActiveVideoBlobUrl] = useState<string | null>(null);
-  const [publishedKeys, setPublishedKeys] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
   const [loadError, setLoadError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const [lastLoaded, setLastLoaded] = useState('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  };
-
-  const syncPublishedKeys = () => {
-    const pubs = getPublishedVideos();
-    const set = new Set<string>();
-    pubs.forEach(p => {
-      if (p.videoKey) set.add(p.videoKey);
-      if (p.feedbackId) set.add(p.feedbackId);
-      if (p._id) set.add(p._id);
-    });
-    setPublishedKeys(set);
-  };
-
-  const loadFeedbacks = async () => {
+  const load = useCallback(async () => {
     setRefreshing(true);
     try {
       const res = await feedbackAPI.getAll();
-      const serverList = res.data?.data;
-      if (Array.isArray(serverList)) {
-        setFeedbacks(prev => {
-          if (
-            prev.length === serverList.length &&
-            prev[0]?._id === serverList[0]?._id &&
-            prev[0]?.status === serverList[0]?.status &&
-            prev[0]?.isPublishedToTestimonials === serverList[0]?.isPublishedToTestimonials
-          ) {
-            return prev;
-          }
-          return serverList;
-        });
-        syncPublishedKeys();
-      }
+      setFeedbacks(Array.isArray(res.data?.data) ? res.data.data : []);
       setLoadError('');
-      setLastLoaded(new Date().toLocaleTimeString());
+      setLastUpdated(new Date());
     } catch (err) {
-      // Keep what's on screen and say it couldn't be refreshed (no stale browser copies).
-      setLoadError(loadErrorMessage(err, 'messages'));
+      setLoadError(loadErrorMessage(err, 'the feedback'));
     } finally {
       setRefreshing(false);
+      setLoaded(true);
     }
-  };
-
-  useEffect(() => {
-    // Older versions kept a copy of the messages in this browser; it is no longer used.
-    try {
-      localStorage.removeItem('kayal_feedbacks');
-    } catch { /* storage unavailable */ }
-    loadFeedbacks();
-    // Auto-refresh removed on request: data reloads via the Refresh button or page reload.
   }, []);
 
-  const resolveVideoUrl = (url?: string): string => {
-    if (!url) return '';
-    if (url.startsWith('blob:') || url.startsWith('data:')) return url;
-    if (url.includes('/uploads/')) {
-      const idx = url.indexOf('/uploads/');
-      return url.substring(idx);
-    }
-    return url;
-  };
-
   useEffect(() => {
-    let isMounted = true;
-    if (activeVideoItem?.videoUrl) {
-      setActiveVideoBlobUrl(resolveVideoUrl(activeVideoItem.videoUrl));
-    } else if (activeVideoItem?.videoKey) {
-      getVideoBlobUrl(activeVideoItem.videoKey).then((url) => {
-        if (isMounted) {
-          if (url) {
-            setActiveVideoBlobUrl(url);
-          } else if (activeVideoItem?.videoUrl) {
-            setActiveVideoBlobUrl(resolveVideoUrl(activeVideoItem.videoUrl));
-          }
-        }
-      });
-    } else {
-      setActiveVideoBlobUrl(null);
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, [activeVideoItem]);
-
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this feedback message?')) {
-      try {
-        await feedbackAPI.delete(id);
-      } catch (err: any) {
-        // 404: already deleted. Anything else: it's still there, so leave the list alone.
-        if (err?.response?.status !== 404) {
-          notify.error(apiError(err, 'Could not delete the message. Please check the connection and try again.'));
-          return;
-        }
-      }
-      const itemToDelete = feedbacks.find(f => f._id === id);
-      if (itemToDelete?.videoKey) {
-        unpublishVideo(itemToDelete.videoKey);
-      }
-      unpublishVideo(id);
-      setFeedbacks(list => list.filter(f => f._id !== id));
-      syncPublishedKeys();
-      showToast('Message deleted.');
-    }
-  };
-
-  const handleMarkRead = async (id: string) => {
-    const before = feedbacks.find(f => f._id === id)?.status;
-    setFeedbacks(list => list.map(f => f._id === id ? { ...f, status: 'read' } : f));
+    // Older versions kept copies of messages and published videos in this browser; no longer used.
     try {
-      await feedbackAPI.update(id, { status: 'read' });
+      localStorage.removeItem('kayal_feedbacks');
+      localStorage.removeItem('kayal_published_video_testimonials');
+    } catch { /* storage unavailable */ }
+    load();
+  }, [load]);
+
+  const toggleShown = async (item: FeedbackItem) => {
+    const next = !item.isPublishedToTestimonials;
+    setBusyId(item._id);
+    setFeedbacks((l) => l.map((f) => (f._id === item._id ? { ...f, isPublishedToTestimonials: next } : f)));
+    try {
+      await feedbackAPI.update(item._id, { isPublishedToTestimonials: next });
+      toast.success(next ? `${item.name}’s review is now shown on the website.` : `${item.name}’s review is hidden from the website.`);
     } catch (err) {
-      // Undo the change on screen so it matches the server.
-      setFeedbacks(list => list.map(f => f._id === id ? { ...f, status: before } : f));
-      notify.error(apiError(err, 'Could not mark the message as read. Please try again.'));
+      setFeedbacks((l) => l.map((f) => (f._id === item._id ? { ...f, isPublishedToTestimonials: !next } : f)));
+      toast.error(apiError(err, 'Could not change this. Please check the internet connection and try again.'));
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleTogglePublish = async (item: FeedbackItem) => {
-    const isCurrentlyPublished = publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id);
-
-    if (isCurrentlyPublished) {
-      if (item.videoKey) unpublishVideo(item.videoKey);
-      if (item.videoUrl) unpublishVideo(item.videoUrl);
-      unpublishVideo(item._id);
-
-      setFeedbacks(list => list.map(f => f._id === item._id ? { ...f, isPublishedToTestimonials: false } : f));
-      syncPublishedKeys();
-      try {
-        await feedbackAPI.update(item._id, { isPublishedToTestimonials: false });
-      } catch (err) {
-        notify.error(apiError(err, 'Removed here, but the server could not be updated. Refresh and try again.'));
-        return;
-      }
-      showToast(`Review from ${item.name} removed from Testimonials page.`);
-    } else {
-      // Publish on the server first; only then show it as published.
-      try {
-        const fd = new FormData();
-        fd.append('patientName', item.name);
-        fd.append('review', item.message || 'Excellent service');
-        fd.append('rating', String(item.rating || 5));
-        fd.append('status', 'active');
-        if (item.videoUrl) {
-          fd.append('image', item.videoUrl);
-        }
-        await testimonialsAPI.create(fd);
-      } catch (err) {
-        notify.error(apiError(err, 'Could not publish this review to the Testimonials page. Please try again.'));
-        return;
-      }
-
-      publishVideo({
-        _id: 'pub_' + item._id,
-        feedbackId: item._id,
-        patientName: item.name,
-        location: 'Verified Patient',
-        tag: item.subject || 'Patient Review',
-        message: item.message,
-        videoKey: item.videoKey || '',
-        videoUrl: item.videoUrl || '',
-        rating: item.rating || 5,
-        publishedAt: new Date().toISOString()
-      });
-
-      setFeedbacks(list => list.map(f => f._id === item._id ? { ...f, isPublishedToTestimonials: true } : f));
-      syncPublishedKeys();
-      try {
-        await feedbackAPI.update(item._id, { isPublishedToTestimonials: true });
-      } catch (err) {
-        notify.error(apiError(err, 'The review is on the Testimonials page, but this message could not be marked as published.'));
-        return;
-      }
-      showToast(`Success! Review from ${item.name} is now LIVE on Testimonials page!`);
+  const markRead = async (item: FeedbackItem) => {
+    setFeedbacks((l) => l.map((f) => (f._id === item._id ? { ...f, status: 'read' } : f)));
+    try {
+      await feedbackAPI.update(item._id, { status: 'read' });
+    } catch (err) {
+      setFeedbacks((l) => l.map((f) => (f._id === item._id ? { ...f, status: item.status } : f)));
+      toast.error(apiError(err, 'Could not mark this as read. Please try again.'));
     }
   };
 
-  const filteredFeedbacks = feedbacks.filter(f =>
-    f.name.toLowerCase().includes(search.toLowerCase()) ||
-    f.email.toLowerCase().includes(search.toLowerCase()) ||
-    f.phone.toLowerCase().includes(search.toLowerCase()) ||
-    (f.subject && f.subject.toLowerCase().includes(search.toLowerCase())) ||
-    f.message.toLowerCase().includes(search.toLowerCase())
+  const remove = async (item: FeedbackItem) => {
+    if (!window.confirm(`Delete the feedback from ${item.name}? This cannot be undone.`)) return;
+    try {
+      await feedbackAPI.delete(item._id);
+    } catch (err: any) {
+      if (err?.response?.status !== 404) {
+        toast.error(apiError(err, 'Could not delete this. Please check the internet connection and try again.'));
+        return;
+      }
+    }
+    setFeedbacks((l) => l.filter((f) => f._id !== item._id));
+    toast.success('Feedback deleted.');
+  };
+
+  const counts = useMemo(
+    () => ({
+      shown: feedbacks.filter((f) => f.isPublishedToTestimonials && f.videoUrl).length,
+      unread: feedbacks.filter((f) => f.status === 'unread').length,
+    }),
+    [feedbacks]
   );
 
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return feedbacks.filter((f) => {
+      if (filter === 'shown' && !(f.isPublishedToTestimonials && f.videoUrl)) return false;
+      if (filter === 'hidden' && f.isPublishedToTestimonials && f.videoUrl) return false;
+      if (filter === 'new' && f.status !== 'unread') return false;
+      if (!q) return true;
+      return [f.name, f.email, f.phone, f.subject, f.message].some((v) => (v || '').toLowerCase().includes(q));
+    });
+  }, [feedbacks, filter, search]);
 
   return (
     <AdminLayout>
-      {/* Toast Notification */}
-      {toast && (
-        <div style={{
-          position: 'fixed',
-          top: '24px',
-          right: '24px',
-          zIndex: 99999,
-          background: '#160427',
-          color: '#24E0E1',
-          border: '2px solid #24E0E1',
-          borderRadius: '12px',
-          padding: '0.85rem 1.4rem',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
-          fontWeight: 700,
-          fontSize: '0.9rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-        }}>
-          <CheckCircle size={18} color="#24E0E1" />
-          <span>{toast}</span>
-        </div>
-      )}
-
-      <div style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#451271', margin: 0, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <MessageSquare size={24} color="#24E0E1" /> Patient Feedback &amp; Messages
-            </h1>
-            <p style={{ fontSize: '0.88rem', color: 'var(--gray-500)', marginTop: '0.35rem' }}>
-              Messages submitted via "Send Us a Message" on the contact page. (Auto-updating in real-time)
-            </p>
-          </div>
-          <button
-            onClick={loadFeedbacks}
-            disabled={refreshing}
-            className="btn btn-outline-purple btn-sm"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', borderRadius: '8px' }}
-          >
-            <RefreshCw size={14} className={refreshing ? 'admin-spin' : ''} /> Refresh Messages
+      <AdminPageHeader
+        title="Patient Feedback"
+        subtitle={`${feedbacks.length} messages · ${counts.shown} shown on the website${counts.unread ? ` · ${counts.unread} new` : ''}`}
+        onRefresh={load}
+        refreshing={refreshing}
+        lastUpdated={lastUpdated}
+        actions={
+          <button type="button" className="admin-btn admin-btn--primary" onClick={() => setAdding(true)}>
+            <Plus size={16} /> Add Feedback
           </button>
-        </div>
+        }
+      />
 
-        {loadError && (
-          <LoadErrorBanner message={loadError} onRetry={loadFeedbacks} retrying={refreshing} lastLoaded={lastLoaded || undefined} />
-        )}
+      <p className="feedback-intro">
+        Feedback sent from the Contact page, and feedback you add yourself. Turn on <strong>Shown on website</strong> to
+        show a patient’s video in Patient Reviews on the website.
+      </p>
 
-        {/* Search */}
-        <div style={{ marginBottom: '1.5rem', position: 'relative', maxWidth: '400px' }}>
-          <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)' }} />
+      {loadError && <LoadErrorBanner message={loadError} onRetry={load} retrying={refreshing} lastLoaded={lastUpdated?.toLocaleTimeString()} />}
+
+      <div className="feedback-toolbar">
+        <label className="feedback-search">
+          <Search size={16} aria-hidden="true" />
           <input
-            type="text"
-            className="form-input"
-            placeholder="Search by name, email, phone or message..."
+            type="search"
+            className="admin-input"
+            placeholder="Search by name, email, phone or message"
             value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ paddingLeft: '38px', borderRadius: '10px', fontSize: '0.88rem' }}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search feedback"
           />
+        </label>
+        <div className="feedback-filters" role="group" aria-label="Filter feedback">
+          {([
+            ['all', `All (${feedbacks.length})`],
+            ['shown', `On website (${counts.shown})`],
+            ['hidden', 'Hidden'],
+            ['new', `New (${counts.unread})`],
+          ] as [Filter, string][]).map(([key, text]) => (
+            <button key={key} type="button" aria-pressed={filter === key}
+              className={`feedback-filter ${filter === key ? 'is-active' : ''}`} onClick={() => setFilter(key)}>
+              {text}
+            </button>
+          ))}
         </div>
+      </div>
 
-        {/* List / Table */}
-        <div style={{ background: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', border: '1px solid var(--gray-200)', overflow: 'hidden', width: '100%' }}>
-          {filteredFeedbacks.length === 0 ? (
-            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--gray-500)' }}>
-              <MessageSquare size={48} style={{ opacity: 0.3, marginBottom: '0.75rem' }} />
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#451271' }}>No Feedback Messages Found</h3>
-              <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>Messages submitted via the contact form will appear here automatically.</p>
-            </div>
-          ) : (
-            <>
-              <div className="desktop-table-container desktop-table-container--wide">
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.86rem' }}>
-                  <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid var(--gray-200)', color: '#451271', fontWeight: 700 }}>
-                      <th style={{ padding: '0.85rem 1rem', width: '15%' }}>Patient Name &amp; Rating</th>
-                      <th style={{ padding: '0.85rem 1rem', width: '17%' }}>Contact Info</th>
-                      <th style={{ padding: '0.85rem 1rem', width: '13%' }}>Subject</th>
-                      <th style={{ padding: '0.85rem 1rem' }}>Message</th>
-                      <th style={{ padding: '0.85rem 1rem', width: '13%', textAlign: 'center' }}>Feedback Video</th>
-                      <th style={{ padding: '0.85rem 1rem', width: '11%', whiteSpace: 'nowrap' }}>Date &amp; Time</th>
-                      <th style={{ padding: '0.85rem 1rem', width: '18%', textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredFeedbacks.map((item) => (
-                      <tr
-                        key={item._id}
-                        style={{
-                          borderBottom: '1px solid var(--gray-100)',
-                          background: item.status === 'unread' ? '#f0fdfa' : 'white',
-                          transition: 'background 0.2s',
-                        }}
-                      >
-                        <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#451271' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <User size={16} color="#24E0E1" />
-                            <span>{item.name}</span>
-                            {item.status === 'unread' && (
-                              <span style={{ fontSize: '0.68rem', background: '#24E0E1', color: '#451271', padding: '0.15rem 0.45rem', borderRadius: '50px', fontWeight: 800 }}>
-                                NEW
-                              </span>
-                            )}
-                          </div>
-                          {/* Star Rating Badge */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '2px', marginTop: '4px' }}>
-                            {[1, 2, 3, 4, 5].map((starIdx) => (
-                              <Star
-                                key={starIdx}
-                                size={13}
-                                fill={starIdx <= (item.rating || 5) ? '#eab308' : '#e2e8f0'}
-                                color={starIdx <= (item.rating || 5) ? '#ca8a04' : '#cbd5e1'}
-                              />
-                            ))}
-                            <span style={{ fontSize: '0.74rem', color: '#854d0e', fontWeight: 800, marginLeft: '4px' }}>
-                              {item.rating || 5}/5
-                            </span>
-                          </div>
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '0.82rem' }}>
-                            <span style={{ color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <Phone size={12} color="#0284c7" /> {item.phone}
-                            </span>
-                            <span style={{ color: 'var(--gray-500)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <Mail size={12} color="#451271" /> {item.email}
-                            </span>
-                          </div>
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600, color: 'var(--gray-800)' }}>
-                          {item.subject || 'General Inquiry'}
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <div style={{ color: 'var(--gray-600)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: 1.45, wordBreak: 'break-word' }}>
-                            {item.message}
-                          </div>
-                        </td>
-
-                        {/* Dedicated Feedback Video Column */}
-                        <td style={{ padding: '0.85rem 1rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          {item.hasVideo ? (
-                            <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
-                              <button
-                                type="button"
-                                onClick={() => setActiveVideoItem(item)}
-                                style={{
-                                  background: 'linear-gradient(135deg, #7c3aed 0%, #451271 100%)',
-                                  color: 'white',
-                                  border: 'none',
-                                  borderRadius: '8px',
-                                  padding: '0.4rem 0.75rem',
-                                  fontSize: '0.78rem',
-                                  fontWeight: 700,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  cursor: 'pointer',
-                                  boxShadow: '0 2px 8px rgba(124, 58, 237, 0.25)',
-                                }}
-                              >
-                                <Play size={12} fill="white" /> Watch Video
-                              </button>
-                              <span style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                                <CheckCircle size={11} /> Video Attached
-                              </span>
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                              No video attached
-                            </span>
-                          )}
-                        </td>
-
-                        <td style={{ padding: '0.85rem 1rem', whiteSpace: 'nowrap', color: 'var(--gray-500)', fontSize: '0.8rem' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <Calendar size={13} />
-                            {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </div>
-                        </td>
-                        <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem', alignItems: 'center', flexWrap: 'nowrap' }}>
-                            {/* Always-Visible Publish to Testimonials Button */}
-                            <button
-                              onClick={() => handleTogglePublish(item)}
-                              style={{
-                                background: (publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id))
-                                  ? '#dcfce7'
-                                  : 'linear-gradient(135deg, #24E0E1 0%, #06b6d4 100%)',
-                                color: (publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id))
-                                  ? '#166534'
-                                  : '#1c0533',
-                                border: 'none',
-                                padding: '0.4rem 0.7rem',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '0.76rem',
-                                fontWeight: 800,
-                                boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-                                whiteSpace: 'nowrap',
-                              }}
-                              title={(publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id)) ? 'Click to remove from public Testimonials page' : 'Click to publish this patient feedback to public Testimonials page'}
-                            >
-                              {(publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id)) ? (
-                                <>
-                                  <CheckCircle size={13} color="#166534" /> Live on Testimonials
-                                </>
-                              ) : (
-                                <>
-                                  <UploadCloud size={13} color="#1c0533" /> Publish to Testimonials
-                                </>
-                              )}
-                            </button>
-
-                            {item.status === 'unread' && (
-                              <button
-                                onClick={() => handleMarkRead(item._id)}
-                                className="btn btn-outline-purple btn-sm"
-                                style={{ padding: '0.35rem 0.5rem', fontSize: '0.74rem', borderRadius: '6px', whiteSpace: 'nowrap' }}
-                                title="Mark as Read"
-                              >
-                                <CheckCircle size={13} /> Read
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleDelete(item._id)}
-                              style={{ background: '#fee2e2', color: '#ef4444', border: 'none', padding: '0.35rem 0.5rem', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.74rem', fontWeight: 600, whiteSpace: 'nowrap' }}
-                              title="Delete Feedback"
-                            >
-                              <Trash2 size={13} /> Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile Card View (Zero Horizontal Scroll!) */}
-              <div className="mobile-cards-container mobile-cards-container--wide">
-                {filteredFeedbacks.map((item) => (
-                  <div key={item._id} className="admin-mobile-card">
-                    {/* Header: Patient Name, New Badge, Star Rating & Date */}
-                    <div className="admin-mobile-card__header">
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <User size={16} color="#24E0E1" />
-                          <span className="admin-mobile-card__patient-name">{item.name}</span>
-                          {item.status === 'unread' && (
-                            <span style={{ fontSize: '0.68rem', background: '#24E0E1', color: '#451271', padding: '0.15rem 0.45rem', borderRadius: '50px', fontWeight: 800 }}>
-                              NEW
-                            </span>
-                          )}
-                        </div>
-                        {/* Star Rating */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', marginTop: '4px' }}>
-                          {[1, 2, 3, 4, 5].map((starIdx) => (
-                            <Star
-                              key={starIdx}
-                              size={13}
-                              fill={starIdx <= (item.rating || 5) ? '#eab308' : '#e2e8f0'}
-                              color={starIdx <= (item.rating || 5) ? '#ca8a04' : '#cbd5e1'}
-                            />
-                          ))}
-                          <span style={{ fontSize: '0.74rem', color: '#854d0e', fontWeight: 800, marginLeft: '4px' }}>
-                            {item.rating || 5}/5
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="admin-mobile-card__date-small" style={{ display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
-                        <Calendar size={12} color="#64748b" />
-                        <span>{new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                      </div>
-                    </div>
-
-                    {/* Subject */}
-                    <div style={{ fontSize: '0.84rem' }}>
-                      <span style={{ color: '#64748b', fontWeight: 500 }}>Subject: </span>
-                      <strong style={{ color: '#451271' }}>{item.subject || 'General Inquiry'}</strong>
-                    </div>
-
-                    {/* Contact Chips */}
-                    <div className="admin-mobile-card__contact-chips">
-                      <a href={`tel:${item.phone}`} className="admin-mobile-card__contact-chip">
-                        <Phone size={12} color="#0284c7" />
-                        <span>{item.phone}</span>
-                      </a>
-                      {item.email && (
-                        <a href={`mailto:${item.email}`} className="admin-mobile-card__contact-chip">
-                          <Mail size={12} color="#451271" />
-                          <span>{item.email}</span>
-                        </a>
-                      )}
-                    </div>
-
-                    {/* Patient Message Box */}
-                    <div className="admin-mobile-card__concern-box">
-                      <div style={{ fontWeight: 700, marginBottom: '2px', color: '#581c87' }}>Patient Message:</div>
-                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#334155' }}>&ldquo;{item.message}&rdquo;</div>
-                    </div>
-
-                    {/* Feedback Video Row - only if user uploaded a video */}
-                    {item.hasVideo && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '6px' }}>
-                        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <Video size={14} color="#7c3aed" /> Feedback Video:
-                        </span>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <button
-                            type="button"
-                            onClick={() => setActiveVideoItem(item)}
-                            style={{
-                              background: 'linear-gradient(135deg, #7c3aed 0%, #451271 100%)',
-                              color: 'white',
-                              border: 'none',
-                              borderRadius: '6px',
-                              padding: '0.35rem 0.65rem',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Play size={11} fill="white" /> Watch Video
-                          </button>
-                          <span style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                            <CheckCircle size={10} /> Attached
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Footer Actions: Publish to Testimonials, Mark Read, Delete */}
-                    <div className="admin-mobile-card__footer" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <button
-                        onClick={() => handleTogglePublish(item)}
-                        style={{
-                          background: (publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id))
-                            ? '#dcfce7'
-                            : 'linear-gradient(135deg, #24E0E1 0%, #06b6d4 100%)',
-                          color: (publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id))
-                            ? '#166534'
-                            : '#1c0533',
-                          border: 'none',
-                          padding: '0.45rem 0.75rem',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '0.78rem',
-                          fontWeight: 800,
-                          boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {(publishedKeys.has(item.videoKey || '') || publishedKeys.has(item.videoUrl || '') || publishedKeys.has(item._id)) ? (
-                          <>
-                            <CheckCircle size={13} color="#166534" /> Live on Testimonials
-                          </>
-                        ) : (
-                          <>
-                            <UploadCloud size={13} color="#1c0533" /> Publish to Testimonials
-                          </>
-                        )}
-                      </button>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
-                        {item.status === 'unread' && (
-                          <button
-                            onClick={() => handleMarkRead(item._id)}
-                            style={{
-                              padding: '0.4rem 0.65rem',
-                              fontSize: '0.75rem',
-                              borderRadius: '6px',
-                              border: '1px solid #451271',
-                              background: 'transparent',
-                              color: '#451271',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              fontWeight: 600,
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            <CheckCircle size={13} /> Mark Read
-                          </button>
-                        )}
-                        <button
-                          onClick={() => handleDelete(item._id)}
-                          style={{
-                            background: '#fee2e2',
-                            color: '#ef4444',
-                            border: 'none',
-                            padding: '0.4rem 0.65rem',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          <Trash2 size={13} /> Delete
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Video Player Modal */}
-        {activeVideoItem && (
-          <div
-            onClick={e => { if (e.target === e.currentTarget) setActiveVideoItem(null); }}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(0,0,0,0.7)',
-              zIndex: 9999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '1rem',
-            }}
-          >
-            <div style={{
-              background: 'white',
-              borderRadius: '16px',
-              width: '100%',
-              maxWidth: '680px',
-              overflow: 'hidden',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-              display: 'flex',
-              flexDirection: 'column',
-            }}>
-              {/* Modal Header */}
-              <div style={{
-                padding: '1rem 1.25rem',
-                background: '#1c0533',
-                color: 'white',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Video size={18} color="#24E0E1" />
-                  <span style={{ fontWeight: 700, fontSize: '1rem' }}>
-                    Patient Feedback Video: {activeVideoItem.name}
-                  </span>
+      <div className="feedback-grid">
+        {visible.map((item) => {
+          const url = playableUrl(item.videoUrl);
+          const shown = !!item.isPublishedToTestimonials && !!url;
+          return (
+            <article key={item._id} className={`admin-card feedback-card ${item.status === 'unread' ? 'is-new' : ''}`}>
+              {url ? (
+                <video className="feedback-card__video" src={url} controls playsInline preload="metadata" aria-label={`Feedback video from ${item.name}`} />
+              ) : (
+                <div className="feedback-card__novideo"><Video size={18} aria-hidden="true" /> No video</div>
+              )}
+              <div className="admin-card__body">
+                <div className="feedback-card__top">
+                  <h3 className="admin-card__title">{item.name}</h3>
+                  {item.status === 'unread' && <span className="feedback-card__new">New</span>}
                 </div>
-                <button
-                  onClick={() => setActiveVideoItem(null)}
-                  style={{
-                    background: 'rgba(255,255,255,0.15)',
-                    border: 'none',
-                    color: 'white',
-                    borderRadius: '6px',
-                    width: '28px',
-                    height: '28px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Video Body */}
-              <div style={{ background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '280px', maxHeight: '420px' }}>
-                {activeVideoBlobUrl ? (
-                  <video
-                    key={activeVideoBlobUrl}
-                    src={activeVideoBlobUrl}
-                    controls
-                    autoPlay
-                    muted
-                    playsInline
-                    preload="auto"
-                    style={{ width: '100%', maxHeight: '420px', display: 'block', objectFit: 'contain' }}
+                <div className="feedback-card__meta">
+                  <Stars value={item.rating || 5} />
+                  <span><Calendar size={12} aria-hidden="true" /> {formatDate(item.createdAt)}</span>
+                </div>
+                {item.subject && <p className="feedback-card__subject">{item.subject}</p>}
+                <p className="feedback-card__message">“{item.message}”</p>
+                <div className="feedback-card__contact">
+                  {item.phone && <a href={`tel:${item.phone.replace(/\s/g, '')}`}><Phone size={12} aria-hidden="true" /> {item.phone}</a>}
+                  {item.email && <a href={`mailto:${item.email}`}><Mail size={12} aria-hidden="true" /> {item.email}</a>}
+                </div>
+                <div className="admin-card__footer">
+                  <StatusToggle
+                    active={shown}
+                    busy={busyId === item._id}
+                    disabled={!url}
+                    label={`Review by ${item.name}`}
+                    onText="Shown on website"
+                    offText={url ? 'Hidden' : 'Needs a video'}
+                    title={url ? undefined : 'Only feedback with a video can be shown on the website.'}
+                    onChange={() => toggleShown(item)}
                   />
-                ) : (
-                  <div style={{ color: 'rgba(255,255,255,0.7)', padding: '2rem', textAlign: 'center' }}>
-                    Loading video...
-                  </div>
-                )}
-              </div>
-
-              {/* Modal Details & Action Bar */}
-              <div style={{ padding: '1.25rem', background: '#f8fafc', borderTop: '1px solid var(--gray-200)' }}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--gray-500)', marginBottom: '0.3rem' }}>
-                    <strong>Subject:</strong> {activeVideoItem.subject || 'General Feedback'} · <strong>Patient:</strong> {activeVideoItem.name} ({activeVideoItem.phone})
-                  </div>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--gray-700)', margin: 0, fontStyle: 'italic', background: 'white', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--gray-200)' }}>
-                    "{activeVideoItem.message}"
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--gray-500)' }}>
-                    {publishedKeys.has(activeVideoItem.videoKey || '') || publishedKeys.has(activeVideoItem._id) ? (
-                      <span style={{ color: '#15803d', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <ShieldCheck size={14} /> Currently Live on User Testimonials Page
-                      </span>
-                    ) : (
-                      <span>Ready to publish to the public Testimonials page</span>
+                  <div className="admin-card__footer-actions">
+                    {item.status === 'unread' && (
+                      <button type="button" className="admin-icon-btn admin-icon-btn--edit" onClick={() => markRead(item)} aria-label={`Mark feedback from ${item.name} as read`} title="Mark as read">
+                        <CheckCircle size={14} />
+                      </button>
                     )}
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleTogglePublish(activeVideoItem);
-                      }}
-                      style={{
-                        background: publishedKeys.has(activeVideoItem.videoKey || '') || publishedKeys.has(activeVideoItem._id) ? '#fee2e2' : 'linear-gradient(135deg, #24E0E1 0%, #06b6d4 100%)',
-                        color: publishedKeys.has(activeVideoItem.videoKey || '') || publishedKeys.has(activeVideoItem._id) ? '#ef4444' : '#1c0533',
-                        fontWeight: 700,
-                        border: 'none',
-                        borderRadius: '8px',
-                        padding: '0.5rem 1rem',
-                        fontSize: '0.82rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      {publishedKeys.has(activeVideoItem.videoKey || '') || publishedKeys.has(activeVideoItem._id) ? (
-                        <>Remove from Testimonials</>
-                      ) : (
-                        <>
-                          <UploadCloud size={16} /> Publish to Testimonials Page
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveVideoItem(null)}
-                      className="btn btn-outline-purple"
-                      style={{ padding: '0.5rem 0.85rem', fontSize: '0.82rem', borderRadius: '8px' }}
-                    >
-                      Close
+                    <button type="button" className="admin-icon-btn admin-icon-btn--delete" onClick={() => remove(item)} aria-label={`Delete feedback from ${item.name}`} title="Delete">
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
               </div>
-            </div>
+            </article>
+          );
+        })}
+        {loaded && visible.length === 0 && (
+          <div className="admin-empty feedback-grid__empty">
+            <MessageSquare size={40} aria-hidden="true" />
+            <p>{feedbacks.length ? 'No feedback matches this search or filter.' : 'No feedback yet. Feedback sent from the Contact page will appear here.'}</p>
           </div>
         )}
       </div>
+
+      {adding && (
+        <AddFeedbackModal
+          onClose={() => setAdding(false)}
+          onAdded={(item) => {
+            setAdding(false);
+            setFeedbacks((l) => [item, ...l]);
+            toast.success(item.isPublishedToTestimonials ? 'Feedback added and shown on the website.' : 'Feedback added.');
+          }}
+        />
+      )}
     </AdminLayout>
   );
 };

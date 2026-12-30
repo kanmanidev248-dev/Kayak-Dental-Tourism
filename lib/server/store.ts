@@ -10,7 +10,7 @@ import { prisma, isDbOnline, dbReady } from './db';
  */
 
 export type Row = Record<string, any>;
-type ModelName = 'doctor' | 'service' | 'testimonial' | 'fAQ' | 'feedback' | 'appointment';
+type ModelName = 'doctor' | 'service' | 'fAQ' | 'feedback' | 'appointment';
 
 export interface StoreOptions<T> {
   model: ModelName;

@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
       { source: '/admin', destination: '/admin/dashboard', permanent: false },
       // Any other unknown /admin/... address goes to the dashboard.
       {
-        source: '/admin/:path((?!login|dashboard|appointments|doctors|services|testimonials|faqs|feedback)[^/]+)/:rest*',
+        source: '/admin/:path((?!login|dashboard|appointments|doctors|services|faqs|feedback)[^/]+)/:rest*',
         destination: '/admin/dashboard',
         permanent: false,
       },

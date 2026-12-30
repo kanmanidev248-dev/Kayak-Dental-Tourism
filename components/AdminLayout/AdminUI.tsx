@@ -43,20 +43,26 @@ interface ToggleProps {
   onChange: () => void;
   busy?: boolean;
   label: string;
+  /** Words shown next to the switch (default "Active" / "Inactive"). */
+  onText?: string;
+  offText?: string;
+  disabled?: boolean;
+  title?: string;
 }
 
-export const StatusToggle: React.FC<ToggleProps> = ({ active, onChange, busy, label }) => (
+export const StatusToggle: React.FC<ToggleProps> = ({ active, onChange, busy, label, onText = 'Active', offText = 'Inactive', disabled, title }) => (
   <button
     type="button"
     role="switch"
     aria-checked={active}
-    aria-label={`${label}: ${active ? 'active — click to deactivate' : 'inactive — click to activate'}`}
-    className={`admin-switch ${active ? 'is-on' : ''}`}
+    aria-label={`${label}: ${active ? onText : offText}`}
+    title={title}
+    className={`admin-switch ${active ? 'is-on' : ''} ${disabled ? 'is-locked' : ''}`}
     onClick={onChange}
-    disabled={busy}
+    disabled={busy || disabled}
   >
     <span className="admin-switch__track"><span className="admin-switch__thumb" /></span>
-    <span className="admin-switch__label">{active ? 'Active' : 'Inactive'}</span>
+    <span className="admin-switch__label">{active ? onText : offText}</span>
   </button>
 );
 

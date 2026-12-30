@@ -21,7 +21,7 @@ const AdminDashboard: React.FC = () => {
       const res = await appointmentsAPI.getAll({ limit: 500 });
       // The server is the only source of truth: no copies kept in this browser.
       setAppointments(res.data?.data || []);
-      setLastUpdated(new Date().toLocaleTimeString());
+      setLastUpdated(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
       setLoadError('');
     } catch (err) {
       // Keep the last good numbers on screen and say they couldn't be refreshed.
@@ -84,7 +84,7 @@ const AdminDashboard: React.FC = () => {
               border: `1px solid ${loadError ? '#fca5a5' : '#86efac'}`
             }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: loadError ? '#ef4444' : '#22c55e', animation: loadError ? undefined : 'pulse 1.5s infinite' }} />
-              {loadError ? 'Not up to date' : 'Live Updates'} {lastUpdated && `(${lastUpdated})`}
+              {loadError ? 'Not up to date' : lastUpdated ? `Updated ${lastUpdated}` : 'Up to date'}
             </span>
 
             <button
@@ -138,8 +138,8 @@ const AdminDashboard: React.FC = () => {
         <div style={{ background: 'white', borderRadius: 16, border: '1px solid var(--gray-200)', boxShadow: '0 4px 16px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
           <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--gray-200)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gray-800)', margin: 0 }}>Recent Patient Bookings (Live)</h3>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--gray-500)' }}>Real-time bookings from website and consultation forms</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gray-800)', margin: 0 }}>Recent Patient Bookings</h3>
+              <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--gray-500)' }}>The latest appointment and consultation requests from the website</p>
             </div>
             <Link href="/admin/appointments" style={{ fontSize: '0.85rem', color: '#451271', fontWeight: 600, textDecoration: 'none' }}>
               View All Bookings &rarr;

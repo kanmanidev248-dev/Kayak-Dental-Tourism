@@ -17,7 +17,7 @@ export default function AdminError({ error, retry }: { error: unknown; retry: ()
   const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;
 
   return (
-    <div style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem' }}>
+    <div className="admin-area" style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem' }}>
       <div
         role="alert"
         style={{ maxWidth: 480, width: '100%', background: '#fff', border: '1.5px solid #fecaca', borderRadius: 16, padding: '2rem 1.5rem', textAlign: 'center', boxShadow: '0 8px 30px rgba(0,0,0,0.06)' }}

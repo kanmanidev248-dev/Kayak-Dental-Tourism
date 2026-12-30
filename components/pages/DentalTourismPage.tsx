@@ -20,10 +20,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
-import { feedbackAPI, testimonialsAPI } from '@/lib/api';
-import { testimonialVideoUrl } from '@/lib/testimonialVideo';
-import type { Testimonial } from '@/lib/types';
-import { getPublishedVideos, getVideoBlobUrl } from '@/lib/videoStorage';
+import { feedbackAPI } from '@/lib/api';
 import '@/styles/DentalTourismPage.css';
 
 interface VideoTestimonial {
@@ -84,92 +81,23 @@ const DentalTourismPage: React.FC = () => {
     return url;
   };
 
+  /** Video feedback the clinic chose to show (Admin → Patient Feedback), then the clinic's own videos. */
   const loadPublishedVideos = async () => {
+    const userVideos: VideoTestimonial[] = [];
     try {
-      const userVideos: VideoTestimonial[] = [];
-      const seenIds = new Set<string>();
-
-      // 1. Fetch published reviews directly from backend API
-      try {
-        const res = await feedbackAPI.getPublished();
-        const serverFeedbacks = res.data?.data;
-        if (Array.isArray(serverFeedbacks)) {
-          for (const f of serverFeedbacks) {
-            if (f.isPublishedToTestimonials && (f.videoUrl || f.videoKey)) {
-              let videoSrc = '';
-              if (f.videoUrl) {
-                videoSrc = resolveVideoUrl(f.videoUrl);
-              } else if (f.videoKey) {
-                videoSrc = (await getVideoBlobUrl(f.videoKey)) || '';
-              }
-
-              if (videoSrc) {
-                seenIds.add(f._id);
-                userVideos.push({
-                  id: f._id,
-                  name: f.name,
-                  country: 'International Patient',
-                  tag: f.subject || 'Dental Tourism Review',
-                  videoUrl: videoSrc,
-                });
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Backend feedback fetch notice for dental tourism:', err);
+      const res = await feedbackAPI.getPublished();
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      for (const f of list) {
+        const videoUrl = resolveVideoUrl(f.videoUrl);
+        if (!f.isPublishedToTestimonials || !videoUrl) continue;
+        userVideos.push({ id: f._id, name: f.name, country: 'International Patient', tag: f.subject || 'Dental Tourism Review', videoUrl });
       }
-
-      // 2. Also check local published videos fallback (for offline or local IndexedDB)
-      try {
-        const published = getPublishedVideos();
-        for (const pub of published) {
-          if (!seenIds.has(pub._id) && !seenIds.has(pub.feedbackId)) {
-            let blobUrl = '';
-            if (pub.videoUrl) {
-              blobUrl = resolveVideoUrl(pub.videoUrl);
-            } else if (pub.videoKey) {
-              blobUrl = (await getVideoBlobUrl(pub.videoKey)) || '';
-            }
-
-            if (blobUrl) {
-              seenIds.add(pub._id);
-              userVideos.push({
-                id: pub._id,
-                name: pub.patientName,
-                country: 'International Patient',
-                tag: pub.tag || 'Dental Tourism Review',
-                videoUrl: blobUrl,
-              });
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Local published videos check:', err);
-      }
-
-      // 3. Video testimonials added in Admin → Testimonials.
-      try {
-        const r = await testimonialsAPI.getAll();
-        const list: Testimonial[] = Array.isArray(r.data?.data) ? r.data.data : [];
-        const seenSrc = new Set(userVideos.map(v => v.videoUrl));
-        for (const t of list) {
-          const src = testimonialVideoUrl(t);
-          if (!src || seenSrc.has(src)) continue;
-          seenSrc.add(src);
-          userVideos.push({ id: 't_' + t._id, name: t.patientName, country: 'International Patient', tag: 'Dental Tourism Review', videoUrl: src });
-        }
-      } catch (err) {
-        console.warn('Admin video testimonials could not be loaded:', err);
-      }
-
-      const combined = [...userVideos, ...STATIC_VIDEO_TESTIMONIALS];
-      const key = (l: VideoTestimonial[]) => l.map(v => `${v.id}|${v.videoUrl}`).join(',');
-      setVideoTestimonials(prev => (key(prev) === key(combined) ? prev : combined));
     } catch (err) {
-      console.error('Failed to load published videos:', err);
-      setVideoTestimonials(STATIC_VIDEO_TESTIMONIALS);
+      console.warn('Patient videos could not be loaded:', err);
     }
+    const combined = [...userVideos, ...STATIC_VIDEO_TESTIMONIALS];
+    const key = (l: VideoTestimonial[]) => l.map(v => `${v.id}|${v.videoUrl}`).join(',');
+    setVideoTestimonials(prev => (key(prev) === key(combined) ? prev : combined));
   };
 
   useEffect(() => {

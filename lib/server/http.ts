@@ -12,7 +12,7 @@ export const badRequest = (message: string, errors?: string[]) =>
   json(errors ? { success: false, message, errors } : { success: false, message }, 400);
 
 /** Log the real error, answer with a generic message (never leak internals). */
-export const serverError = (tag: string, err: unknown, message = 'Server error') => {
+export const serverError = (tag: string, err: unknown, message = 'Something went wrong. Please try again.') => {
   console.error(`[${tag}]`, err);
   return json({ success: false, message }, 500);
 };
@@ -55,7 +55,7 @@ export const readJson = async (req: Request, maxBytes = 1024 * 1024): Promise<Pa
   }
 };
 
-/* ── Admin image uploads (doctors, services, testimonials) ── */
+/* ── Admin image uploads (doctors, services) ── */
 const IMAGE_RE = /jpeg|jpg|png|gif|webp/;
 const IMAGE_UPLOAD: MultipartOptions = {
   fileField: 'image',

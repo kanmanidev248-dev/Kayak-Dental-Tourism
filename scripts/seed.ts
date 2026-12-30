@@ -1,6 +1,6 @@
 /**
  * `npm run seed` — full import into the database, INCLUDING videos:
- *  - all JSON data in data/ (doctors, services, FAQs, testimonials, appointments, feedback)
+ *  - all JSON data in data/ (doctors, services, FAQs, appointments, feedback)
  *  - booking photo attachments → media table
  *  - patient review videos (downloaded, compressed) → media table
  *  - website testimonial videos (public/assets) compressed → media table

@@ -91,17 +91,6 @@ export const emailAPI = {
   status: (check = false) => api.get('/email', { params: check ? { check: 1 } : {} }),
 };
 
-// ── Testimonials ──────────────────────────────────────
-export const testimonialsAPI = {
-  getAll: () => api.get('/testimonials'),
-  getAllAdmin: () => api.get('/testimonials/admin/all'),
-  create: (data: FormData) =>
-    api.post('/testimonials', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
-  update: (id: string, data: FormData) =>
-    api.put(`/testimonials/${id}`, data, { headers: { 'Content-Type': 'multipart/form-data' } }),
-  delete: (id: string) => api.delete(`/testimonials/${id}`),
-};
-
 // ── FAQs ──────────────────────────────────────────────
 export const faqsAPI = {
   getAll: () => api.get('/faqs'),
@@ -114,8 +103,9 @@ export const faqsAPI = {
 // ── Feedback ──────────────────────────────────────────
 export const feedbackAPI = {
   getAll: () => api.get('/feedback'),
-  /** Public: published reviews only, no patient contact details. */
+  /** Public: reviews the clinic chose to show on the website, without contact details. */
   getPublished: () => api.get('/feedback/published'),
+  /** Website contact form; with the admin login it is a review the clinic adds itself (no emails are sent). */
   create: (data: Record<string, unknown>) => api.post('/feedback', data),
   update: (id: string, data: Record<string, unknown>) => api.put(`/feedback/${id}`, data),
   delete: (id: string) => api.delete(`/feedback/${id}`),

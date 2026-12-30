@@ -25,7 +25,7 @@ const Contact = () => (
 
 export const PrivacyPolicyPage: React.FC = () => (
   <main style={wrap}>
-    <h1 style={h1}>Privacy Policy</h1>
+    <h1 className="legal-title" style={h1}>Privacy Policy</h1>
     <p style={meta}>Last updated: {LAST_UPDATED}</p>
 
     <p>
@@ -83,7 +83,7 @@ export const PrivacyPolicyPage: React.FC = () => (
 
 export const TermsPage: React.FC = () => (
   <main style={wrap}>
-    <h1 style={h1}>Terms of Service</h1>
+    <h1 className="legal-title" style={h1}>Terms of Service</h1>
     <p style={meta}>Last updated: {LAST_UPDATED}</p>
 
     <p>By using this website you agree to these terms. If you do not agree, please do not use the website.</p>

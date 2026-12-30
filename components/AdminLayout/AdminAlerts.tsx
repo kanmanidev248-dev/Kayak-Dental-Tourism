@@ -18,8 +18,8 @@ import type { EmailHealth, EmailResult } from '@/lib/types';
 export const loadErrorMessage = (err: unknown, what: string) => {
   const e = err as { response?: { status?: number; data?: { message?: string } }; code?: string };
   if (typeof navigator !== 'undefined' && !navigator.onLine) return `You're offline, so ${what} couldn't be loaded. Check the internet connection.`;
-  if (!e?.response) return `Couldn't reach the server to load ${what}. Check the internet connection and try again.`;
-  if (e.response.status && e.response.status >= 500) return e.response.data?.message || `The server had a problem loading ${what}. Please try again in a moment.`;
+  if (!e?.response) return `Couldn't load ${what}. Please check the internet connection and try again.`;
+  if (e.response.status && e.response.status >= 500) return e.response.data?.message || `Something went wrong while loading ${what}. Please try again in a moment.`;
   return apiError(err, `Couldn't load ${what}.`);
 };
 
@@ -149,9 +149,10 @@ export const EmailHealthBanner: React.FC<{ showWhenOk?: boolean }> = ({ showWhen
         {!health.configured ? (
           <>
             <strong>Website email is off: patients and the clinic receive no emails.</strong>
-            <span>
-              Add {health.missing.join(' and ')} in Hostinger hPanel → Websites → your site → Node.js → Environment variables
-              (or in .env on your computer), then restart the app.
+            <span>Please ask the person who manages your website hosting to set up email sending.</span>
+            <span className="admin-alert__meta">
+              For the website manager: add {health.missing.join(' and ')} in Hostinger hPanel → Websites → Node.js → Environment
+              variables, then restart the website.
             </span>
           </>
         ) : !health.ok ? (
@@ -159,7 +160,7 @@ export const EmailHealthBanner: React.FC<{ showWhenOk?: boolean }> = ({ showWhen
             <strong>Website email is not working.</strong>
             <span>{health.error}</span>
             <span className="admin-alert__meta">
-              Mail server {health.host}:{health.port} · sending from {health.from} · checked {timeAgo(health.checkedAt)}
+              Sending from {health.from} · checked {timeAgo(health.checkedAt)}
             </span>
           </>
         ) : failures.length ? (

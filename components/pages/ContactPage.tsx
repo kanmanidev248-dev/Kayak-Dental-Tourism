@@ -233,9 +233,9 @@ const ContactPage: React.FC = () => {
       return;
     }
 
-    // Check file size (max 100MB)
-    if (file.size > 100 * 1024 * 1024) {
-      setVideoError('Video file size exceeds 100MB limit. Please choose a smaller video.');
+    // Check file size (max 50 MB)
+    if (file.size > 50 * 1024 * 1024) {
+      setVideoError('This video is larger than 50 MB. Please choose a shorter or smaller video.');
       return;
     }
 
@@ -692,7 +692,7 @@ const ContactPage: React.FC = () => {
                           <Video size={15} color="#451271" />
                           <span>Feedback Video *</span>
                         </span>
-                        <span style={{ fontSize: '0.74rem', color: '#0ea5e9', fontWeight: 600 }}>Any video from your phone or camera (up to 100 MB)</span>
+                        <span style={{ fontSize: '0.74rem', color: '#0ea5e9', fontWeight: 600 }}>Any video from your phone or camera (up to 50 MB)</span>
                       </label>
 
                       <input

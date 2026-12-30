@@ -248,7 +248,7 @@ const AdminAppointments: React.FC = () => {
     } catch (err: any) {
       console.error('Status update error:', err);
       // Nothing was saved, so the list stays as it was.
-      const msg = err.response?.data?.message || (err.response ? 'Failed to update status' : 'Could not reach the server. The status was not changed; please try again.');
+      const msg = err.response?.data?.message || (err.response ? 'The status could not be changed. Please try again.' : 'The status was not changed. Please check the internet connection and try again.');
       toast.error(msg, { id: toastId, duration: 6000 });
       return false;
     } finally {
@@ -269,7 +269,7 @@ const AdminAppointments: React.FC = () => {
     } catch (err: any) {
       const email = err?.response?.data?.email as EmailResult | undefined;
       if (email) showEmailResult('Email not resent.', email, toastId, () => resendEmail(appt, kind));
-      else toast.error(err?.response?.data?.message || 'Could not reach the server. Please try again.', { id: toastId, duration: 6000 });
+      else toast.error(err?.response?.data?.message || 'The email could not be sent. Please check the internet connection and try again.', { id: toastId, duration: 6000 });
     }
   };
 
@@ -384,7 +384,7 @@ const AdminAppointments: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this appointment from database?')) return;
+    if (!window.confirm('Delete this appointment? This cannot be undone.')) return;
     try {
       await appointmentsAPI.delete(id);
     } catch (err: any) {

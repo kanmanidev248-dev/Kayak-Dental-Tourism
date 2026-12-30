@@ -74,7 +74,7 @@ export const getEmailConfig = () => {
 export const isEmailConfigured = () => getEmailConfig().configured;
 
 const notSetUp = (missing: string[]) =>
-  `Email is not set up: ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} missing on the server.`;
+  `Email sending has not been set up yet. (For the website manager: add ${missing.join(' and ')} in the hosting settings.)`;
 
 /**
  * Address used for "Open in admin panel" links. NEXT_PUBLIC_* values are fixed at build time
@@ -125,25 +125,25 @@ export const describeEmailError = (err: unknown, to?: string): string => {
   const text = `${e.response || ''} ${e.message || ''}`;
   if (e.code === 'EAUTH' || e.responseCode === 535 || e.responseCode === 534) {
     return /gmail/i.test(cfg.host)
-      ? 'Gmail rejected the login. Check SMTP_USER and SMTP_PASS on the server: SMTP_PASS must be a Google App Password (Google Account → Security → 2-Step Verification → App passwords), not the normal Gmail password.'
-      : 'The mail server rejected the login. Check SMTP_USER and SMTP_PASS on the server.';
+      ? 'The password of the sending email account was not accepted, so emails cannot be sent. (For the website manager: SMTP_PASS must be a Google App Password from Google Account → Security → 2-Step Verification → App passwords, not the normal Gmail password.)'
+      : 'The password of the sending email account was not accepted, so emails cannot be sent. (For the website manager: check SMTP_USER and SMTP_PASS.)';
   }
   if (/5\.4\.5|sending limit|quota/i.test(text)) {
-    return 'The daily sending limit of this mailbox is reached (about 500 emails a day for a free Gmail account). Sending will work again within 24 hours.';
+    return 'Today’s email limit for the sending account has been reached (about 500 emails a day). Emails will send again within 24 hours.';
   }
   if (e.code === 'ETIMEDOUT' || e.code === 'ECONNECTION' || e.code === 'ESOCKET' || e.code === 'EDNS') {
-    return `Could not connect to the mail server ${cfg.host}:${cfg.port}. The server may be down, or the hosting may block this port. Try again; if it keeps failing, set SMTP_PORT to ${cfg.port === 465 ? 587 : 465}.`;
+    return `The website could not connect to the email service. Please try again later. (For the website manager: ${cfg.host}:${cfg.port} could not be reached; if this keeps happening, set SMTP_PORT to ${cfg.port === 465 ? 587 : 465}.)`;
   }
   if (e.code === 'ETLS' || e.code === 'EREQUIRETLS') {
-    return 'The secure connection to the mail server failed. Use SMTP_PORT 587 (STARTTLS) or 465 (SSL).';
+    return 'A secure connection to the email service could not be made. (For the website manager: use SMTP_PORT 587 or 465.)';
   }
   if (e.code === 'EENVELOPE' || e.responseCode === 550 || e.responseCode === 553) {
-    return `The mail server refused the address${to ? ` ${to}` : ''}. Check that the email address is correct.`;
+    return `The email address${to ? ` ${to}` : ''} did not accept the email. Please check that it is correct.`;
   }
   if (e.responseCode && e.responseCode >= 400 && e.responseCode < 500) {
-    return 'The mail server is temporarily refusing emails. Please try again in a few minutes.';
+    return 'The email service is busy right now. Please try again in a few minutes.';
   }
-  return `The email could not be sent${e.code ? ` (${e.code})` : ''}. Please try again.`;
+  return 'The email could not be sent. Please try again.';
 };
 
 /* ── Delivery log + health (kept on globalThis so dev reloads don't reset it) ── */
@@ -290,8 +290,8 @@ const rowsHtml = (rows: Row[]) =>
     .filter(([, v, h]) => h || (v !== undefined && v !== null && v !== ''))
     .map(
       ([label, v, h]) => `<tr>
-        <td style="padding:7px 0;color:#64748b;width:38%;vertical-align:top;">${esc(label)}</td>
-        <td style="padding:7px 0;color:#0f172a;font-weight:600;">${h ?? escMultiline(v)}</td>
+        <td style="padding:7px 10px 7px 0;color:#64748b;width:36%;vertical-align:top;word-break:break-word;overflow-wrap:anywhere;">${esc(label)}</td>
+        <td style="padding:7px 0;color:#0f172a;font-weight:600;vertical-align:top;word-break:break-word;overflow-wrap:anywhere;">${h ?? escMultiline(v)}</td>
       </tr>`
     )
     .join('');
@@ -309,12 +309,12 @@ const button = (href: string, label: string, color = '#451271') =>
 const layout = (o: { preheader: string; badge?: { text: string; color: string; bg: string }; heading: string; body: string; footer?: string }) => `<!DOCTYPE html>
 <html><body style="margin:0;padding:24px 12px;background:#f1f5f9;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(o.preheader)}</span>
-<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+<div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;word-break:break-word;overflow-wrap:anywhere;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
   <div style="background:linear-gradient(135deg,#240840 0%,#451271 100%);padding:28px 24px;text-align:center;">
     <h1 style="color:#24E0E1;margin:0;font-size:24px;font-weight:800;">${CLINIC_NAME}</h1>
     <p style="color:rgba(255,255,255,0.85);margin:6px 0 0;font-size:13px;">Advanced Dental Care &amp; International Patient Tourism</p>
   </div>
-  <div style="padding:28px 26px;">
+  <div style="padding:24px 20px;">
     ${o.badge ? `<div style="display:inline-block;padding:6px 14px;border-radius:50px;background:${o.badge.bg};color:${o.badge.color};font-weight:700;font-size:12px;text-transform:uppercase;margin-bottom:14px;">${esc(o.badge.text)}</div>` : ''}
     <h2 style="color:#1e1b4b;margin:0 0 14px;font-size:21px;">${esc(o.heading)}</h2>
     ${o.body}
@@ -330,7 +330,7 @@ const p = (html: string) => `<p style="color:#374151;font-size:15px;line-height:
 const box = (inner: string, title?: string) =>
   `<div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px 20px;margin:20px 0;">
     ${title ? `<h3 style="margin:0 0 8px;color:#1e293b;font-size:15px;">${esc(title)}</h3>` : ''}
-    <table style="width:100%;border-collapse:collapse;font-size:14px;">${inner}</table>
+    <table role="presentation" width="100%" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;">${inner}</table>
   </div>`;
 const note = (label: string, text: string) =>
   `<div style="background:#faf5ff;border-left:4px solid #9333ea;padding:12px 16px;margin:20px 0;border-radius:0 8px 8px 0;">

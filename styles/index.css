@@ -144,6 +144,16 @@ h1, .hero__heading {
   font-weight: 700;
 }
 
+/* The admin panel has page titles, not website hero headings (the rule above would make them 38-48px). */
+.admin-layout h1,
+.admin-area h1 {
+  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.6rem) !important;
+  line-height: 1.25;
+}
+/* Headings on text pages (Privacy, Terms, page not found) are smaller than banner headings. */
+h1.legal-title { font-size: clamp(1.8rem, 5vw, 2.4rem) !important; }
+h1.notfound-title { font-size: clamp(1.35rem, 5vw, 1.9rem) !important; }
+
 .section-title {
   font-size: clamp(36px, 4vw, 44px);
   font-weight: 700;

@@ -17,12 +17,23 @@ export async function GET(req: Request) {
   }
 }
 
-/** Public: a visitor sends feedback with a video they uploaded first (POST /api/appointments/upload). */
+/**
+ * A visitor sends feedback from the Contact page, with a video they uploaded first
+ * (POST /api/appointments/upload).
+ * "addedByAdmin": true (admin login required) is a review the clinic adds in Admin → Patient Feedback:
+ * no emails are sent, it is marked as read, and it is shown on the website only if "showOnWebsite" is true.
+ */
 export async function POST(req: Request) {
-  const limited = publicWriteLimiter(req);
-  if (limited) return limited;
   const parsed = await readJson(req);
   if (parsed.response) return parsed.response;
+  const byAdmin = parsed.value.addedByAdmin === true;
+  if (byAdmin) {
+    const user = await requireAdmin(req);
+    if (user instanceof Response) return user;
+  } else {
+    const limited = publicWriteLimiter(req);
+    if (limited) return limited;
+  }
   try {
     const body = parsed.value;
     const name = cleanStr(body.name, 100);
@@ -51,15 +62,16 @@ export async function POST(req: Request) {
       subject,
       message,
       rating: rating >= 1 && rating <= 5 ? rating : 5,
-      status: 'unread',
+      status: byAdmin ? 'read' : 'unread',
       hasVideo: !!videoUrl,
       videoUrl: videoUrl || null,
       videoName: cleanStr(body.videoName, 150) || null,
       videoSize: cleanStr(body.videoSize, 20) || null,
-      isPublishedToTestimonials: false,
+      isPublishedToTestimonials: byAdmin && body.showOnWebsite === true,
     });
 
-    console.log(`[Feedback] New feedback received from: ${item.name} (Rating: ${item.rating}★)`);
+    console.log(`[Feedback] ${byAdmin ? 'Added by admin' : 'New feedback'} from: ${item.name} (Rating: ${item.rating}★)`);
+    if (byAdmin) return json({ success: true, message: 'Feedback added', data: item }, 201);
     // "We got your message" to the visitor + "new message" notice to the clinic.
     after(() =>
       notifyNewMessage({ id: item.id, name, email, phone, subject, message, rating: item.rating, hasVideo: !!videoUrl }).catch((err) =>
@@ -68,6 +80,6 @@ export async function POST(req: Request) {
     );
     return json({ success: true, message: 'Feedback received successfully', data: item }, 201);
   } catch (err) {
-    return serverError('feedback', err, 'Server error saving feedback');
+    return serverError('feedback', err, 'The message could not be saved. Please try again.');
   }
 }

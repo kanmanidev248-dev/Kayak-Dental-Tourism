@@ -18,7 +18,7 @@ const acceptPatientFile = ({ originalname, mimetype }: { originalname: string; m
 };
 
 /**
- * POST /api/appointments/upload — up to 5 files (100MB each) in the "files" field.
+ * POST /api/appointments/upload — up to 5 files (50MB each) in the "files" field.
  * Storage order: MariaDB (videos compressed) → Cloudinary → local disk.
  */
 export async function POST(req: Request) {
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     ({ files } = await parseMultipart(req, {
       fileField: 'files',
       maxFiles: 5,
-      maxFileSize: 100 * 1024 * 1024,
+      maxFileSize: 50 * 1024 * 1024,
       dir: UPLOADS_DIR,
       accept: acceptPatientFile,
       rejectMessage: 'Only images, PDF reports and video files can be uploaded.',
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     const code = err instanceof UploadError ? err.code : '';
     const message =
       code === 'LIMIT_FILE_SIZE'
-        ? 'File is too large (maximum 100MB).'
+        ? 'File is too large (maximum 50 MB).'
         : code === 'LIMIT_FILE_COUNT' || code === 'LIMIT_UNEXPECTED_FILE'
           ? 'You can upload up to 5 files at a time.'
           : (err as Error)?.message || 'File upload failed.';

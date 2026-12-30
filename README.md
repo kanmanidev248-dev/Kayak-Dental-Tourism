@@ -38,7 +38,7 @@ lib/
   server/              server-only code used by app/api
     db.ts              Prisma client; connects at start-up, falls back to JSON files
     store.ts           one storage API over MySQL or data/*.json
-    content/           doctors, services, testimonials, faqs, feedback, appointments: stores + validation
+    content/           doctors, services, faqs, feedback, appointments: stores + validation
     auth.ts            admin login and JWT checks
     security.ts        rate limits, validation helpers
     http.ts, multipart.ts   JSON body limits, streamed file uploads
@@ -58,12 +58,12 @@ instrumentation.ts     connects to the database when the server starts
 | Endpoint | Access |
 |---|---|
 | `POST /api/auth/login`, `GET /api/auth/me` | public (10 attempts per 15 min per IP) / admin |
-| `GET /api/doctors`, `/api/doctors/:id`, `/api/services`, `/api/services/slug/:slug`, `/api/faqs`, `/api/testimonials`, `/api/feedback/published` | public |
+| `GET /api/doctors`, `/api/doctors/:id`, `/api/services`, `/api/services/slug/:slug`, `/api/faqs`, `/api/feedback/published` (video reviews the clinic chose to show) | public |
 | `POST /api/appointments`, `POST /api/appointments/upload`, `POST /api/feedback` | public (30 per hour per IP, shared) |
 | `GET /api/appointments/booked-slots?date=&doctorName=` | public |
-| `GET /api/{doctors,services,faqs,testimonials}/admin/all`, `POST` / `PUT /:id` / `DELETE /:id` on each | admin |
+| `GET /api/{doctors,services,faqs}/admin/all`, `POST` / `PUT /:id` / `DELETE /:id` on each | admin |
 | `GET /api/appointments`, `/api/appointments/stats`, `PUT`/`DELETE /api/appointments/:id`, `POST /api/appointments/:id/book-visit` | admin |
-| `GET /api/feedback`, `PUT`/`DELETE /api/feedback/:id` | admin |
+| `GET /api/feedback`, `PUT`/`DELETE /api/feedback/:id`, `POST /api/feedback` with `addedByAdmin: true` (feedback added in the admin panel, no emails) | admin |
 | `GET /api/media/:id/:token` | files stored in the database (supports video seeking) |
 | `GET /api/health` | status, and whether MySQL or the JSON files are in use |
 

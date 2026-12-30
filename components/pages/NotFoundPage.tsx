@@ -16,7 +16,7 @@ const NotFoundPage: React.FC = () => {
         <p style={{ fontSize: 'clamp(4rem, 18vw, 7rem)', fontWeight: 800, lineHeight: 1, margin: 0, color: '#451271' }}>
           404
         </p>
-        <h1 style={{ fontSize: 'clamp(1.35rem, 5vw, 1.9rem)', margin: '1rem 0 0.75rem', color: '#1e1b4b' }}>
+        <h1 className="notfound-title" style={{ fontSize: 'clamp(1.35rem, 5vw, 1.9rem)', margin: '1rem 0 0.75rem', color: '#1e1b4b' }}>
           We couldn&rsquo;t find that page
         </h1>
         <p style={{ color: '#4b5563', lineHeight: 1.6, margin: '0 auto 2rem' }}>

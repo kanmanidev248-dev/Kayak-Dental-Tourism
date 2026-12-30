@@ -129,16 +129,6 @@ export const STATUS_STYLE: Record<string, string> = {
   closed: 'status-cancelled',
 };
 
-export interface Testimonial {
-  _id: string;
-  patientName: string;
-  review: string;
-  rating: number;
-  image?: string;
-  status: 'active' | 'inactive';
-  createdAt: string;
-}
-
 export interface FAQ {
   _id: string;
   question: string;

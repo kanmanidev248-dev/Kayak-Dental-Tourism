@@ -43,7 +43,7 @@ const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div style={{
+    <div className="admin-area" style={{
       minHeight: '100vh',
       background: 'radial-gradient(circle at top, #350d58 0%, #150324 100%)',
       display: 'flex',
