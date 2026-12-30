@@ -161,7 +161,7 @@ const AboutPage: React.FC = () => {
               padding: '0.45rem clamp(0.5rem, 2vw, 1.25rem)',
               borderRadius: '50px',
               background: 'rgba(255, 255, 255, 0.12)',
-              backdropFilter: 'blur(8px)',
+              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
               color: '#ffffff',
               fontFamily: 'var(--font-main)',
               fontSize: 'clamp(0.75rem, 2.7vw, 0.9rem)',

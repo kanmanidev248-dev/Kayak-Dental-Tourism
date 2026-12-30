@@ -102,13 +102,11 @@ const timeAgo = (iso: string) => {
 };
 
 /**
- * Shows a warning when website email is off or failing, with "Check again" and "Send test
- * email". With `showWhenOk`, also shows a small "working" line (used on the dashboard).
+ * Shows a warning when website email is off or failing, with "Check again". With `showWhenOk`, also shows a small "working" line (used on the dashboard).
  */
 export const EmailHealthBanner: React.FC<{ showWhenOk?: boolean }> = ({ showWhenOk }) => {
   const [health, setHealth] = useState<EmailHealth | null>(null);
   const [checking, setChecking] = useState(false);
-  const [testing, setTesting] = useState(false);
   const [open, setOpen] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -129,20 +127,6 @@ export const EmailHealthBanner: React.FC<{ showWhenOk?: boolean }> = ({ showWhen
     load();
   }, [load]);
 
-  const sendTest = async () => {
-    setTesting(true);
-    const id = toast.loading('Sending a test email…');
-    try {
-      const r = await emailAPI.sendTest();
-      toast.success(r.data?.message || 'Test email sent.', { id, duration: 5000 });
-    } catch (err) {
-      toast.error(apiError(err, 'The test email could not be sent.'), { id, duration: 9000 });
-    } finally {
-      setTesting(false);
-      load();
-    }
-  };
-
   if (loadFailed || !health) return null;
 
   const failures = health.recent.filter((e) => !e.sent && !e.skipped && Date.now() - Date.parse(e.at) < DAY);
@@ -155,11 +139,6 @@ export const EmailHealthBanner: React.FC<{ showWhenOk?: boolean }> = ({ showWhen
       <button type="button" className="admin-btn admin-btn--ghost" onClick={() => load(true)} disabled={checking}>
         <RefreshCw size={15} className={checking ? 'admin-spin' : ''} /> Check again
       </button>
-      {health.configured && (
-        <button type="button" className="admin-btn admin-btn--ghost" onClick={sendTest} disabled={testing}>
-          <Send size={15} /> Send test email
-        </button>
-      )}
     </div>
   );
 

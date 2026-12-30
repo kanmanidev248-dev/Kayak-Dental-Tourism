@@ -23,8 +23,7 @@ export type EmailKind =
   | 'clinic-booking'
   | 'status-update'
   | 'message-receipt'
-  | 'clinic-message'
-  | 'test';
+  | 'clinic-message';
 
 export interface EmailResult {
   sent: boolean;
@@ -693,30 +692,4 @@ export const notifyNewMessage = async (m: MessageForEmail) => {
 
   const [patient, clinicResult] = await Promise.all([deliver(receipt), deliver(clinic)]);
   return { patient, clinic: clinicResult };
-};
-
-/* ── Test email (admin "Send test email" button) ────────────── */
-
-export const sendTestEmail = () => {
-  const cfg = getEmailConfig();
-  const rows: Row[] = [
-    ['Mail server', `${cfg.host}:${cfg.port} (${cfg.secure ? 'SSL' : 'STARTTLS'})`],
-    ['Sent from', cfg.user],
-    ['Booking notices go to', cfg.clinicTo.join(', ')],
-    ['Sent at', nowInIndia()],
-  ];
-  return deliver({
-    kind: 'test',
-    to: cfg.clinicTo,
-    subject: `Test email from the ${CLINIC_NAME} website`,
-    html: layout({
-      preheader: 'Website email is working.',
-      badge: { text: 'Test', color: '#047857', bg: '#d1fae5' },
-      heading: 'Website email is working',
-      body: p('This test was sent from the admin panel. Booking and message notices will arrive at this inbox.') + box(rowsHtml(rows)),
-      footer: '',
-    }),
-    text: `Website email is working.\n\n${rowsText(rows)}`,
-    ref: 'Test',
-  });
 };

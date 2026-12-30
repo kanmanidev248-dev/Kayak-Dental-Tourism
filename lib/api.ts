@@ -89,7 +89,6 @@ export const appointmentsAPI = {
 export const emailAPI = {
   /** Settings summary, mail-server login check and recent send results. `check` forces a fresh login check. */
   status: (check = false) => api.get('/email', { params: check ? { check: 1 } : {} }),
-  sendTest: () => api.post('/email/test'),
 };
 
 // ── Testimonials ──────────────────────────────────────

@@ -8,6 +8,7 @@ import { Star, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight } from 'lucid
 import { testimonialsAPI, feedbackAPI } from '@/lib/api';
 import type { Testimonial } from '@/lib/types';
 import { getPublishedVideos, getVideoBlobUrl } from '@/lib/videoStorage';
+import { isWrittenTestimonial, testimonialVideoUrl } from '@/lib/testimonialVideo';
 import '@/styles/DentalTourismPage.css';
 
 const DEMO: Testimonial[] = [
@@ -75,6 +76,31 @@ const REAL_VIDEOS: VideoItem[] = [
   },
 ];
 
+const LONG_REVIEW = 260;
+
+const WrittenReview: React.FC<{ t: Testimonial }> = ({ t }) => {
+  const [open, setOpen] = useState(false);
+  const long = t.review.length > LONG_REVIEW;
+  return (
+    <article className="written-review">
+      <div className="written-review__stars" aria-label={`${t.rating} out of 5 stars`}>
+        {Array.from({ length: t.rating }).map((_, i) => (
+          <Star key={i} size={15} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />
+        ))}
+      </div>
+      <p className={`written-review__text ${long && !open ? 'is-clamped' : ''}`}>“{t.review}”</p>
+      {long && (
+        <button type="button" className="written-review__more" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+          {open ? 'Show less' : 'Read more'}
+        </button>
+      )}
+      <div className="written-review__name">
+        <CheckCircle2 size={14} color="#25D366" aria-hidden="true" /> {t.patientName}
+      </div>
+    </article>
+  );
+};
+
 const TestimonialsPage: React.FC = () => {
   const router = useRouter();
   const [testimonials, setTestimonials] = useState<Testimonial[] | null>(null);
@@ -82,6 +108,7 @@ const TestimonialsPage: React.FC = () => {
 
   // Admin-managed testimonials win; demo list only when the server is unreachable.
   const list = testimonials ?? [];
+  const written = list.filter(isWrittenTestimonial);
   const avg = list.length ? (list.reduce((a, t) => a + t.rating, 0) / list.length).toFixed(1) : '5.0';
 
   const resolveVideoUrl = (url?: string): string => {
@@ -98,6 +125,17 @@ const TestimonialsPage: React.FC = () => {
     try {
       const userVideos: VideoItem[] = [];
       const seenIds = new Set<string>();
+
+      // 0. Testimonials added in Admin → Testimonials (written reviews; some have a video).
+      let adminList: Testimonial[] = [];
+      try {
+        const r = await testimonialsAPI.getAll();
+        adminList = Array.isArray(r.data?.data) ? r.data.data : [];
+        setTestimonials(adminList);
+      } catch {
+        // Keep what is on screen; the demo list only when nothing has loaded yet.
+        setTestimonials(prev => prev ?? DEMO);
+      }
 
       // 1. Fetch published reviews directly from backend API
       try {
@@ -164,17 +202,27 @@ const TestimonialsPage: React.FC = () => {
         console.warn('Local published videos check:', err);
       }
 
+      // 3. Video testimonials added in the admin panel.
+      const seenSrc = new Set(userVideos.map(v => v.videoSrc));
+      for (const t of adminList) {
+        const src = testimonialVideoUrl(t);
+        if (!src || seenSrc.has(src)) continue;
+        seenSrc.add(src);
+        userVideos.push({
+          id: 't_' + t._id,
+          name: t.patientName,
+          location: 'Verified Patient',
+          tag: 'Patient Review',
+          videoSrc: src,
+          stars: t.rating || 5,
+          message: t.review,
+          isUserSubmitted: true,
+        });
+      }
+
       const combined = [...userVideos, ...REAL_VIDEOS];
-      setVideoList(prev => {
-        if (
-          prev.length === combined.length &&
-          prev[0]?.id === combined[0]?.id &&
-          prev[0]?.videoSrc === combined[0]?.videoSrc
-        ) {
-          return prev;
-        }
-        return combined;
-      });
+      const key = (l: VideoItem[]) => l.map(v => `${v.id}|${v.videoSrc}`).join(',');
+      setVideoList(prev => (key(prev) === key(combined) ? prev : combined));
     } catch (err) {
       console.error('Failed to load published videos:', err);
       setVideoList(REAL_VIDEOS);
@@ -182,8 +230,7 @@ const TestimonialsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    testimonialsAPI.getAll().then(r => setTestimonials(Array.isArray(r.data?.data) ? r.data.data : [])).catch(() => setTestimonials(DEMO));
-    loadAllVideos();
+    loadAllVideos(); // also loads the written testimonials
 
     // Refresh when the visitor returns to this tab (no constant background polling).
     const onVisible = () => { if (document.visibilityState === 'visible') loadAllVideos(); };
@@ -705,7 +752,7 @@ const TestimonialsPage: React.FC = () => {
             onTouchEnd={handleReviewTouchEnd}
             style={{
               cursor: isReviewMouseDown ? 'grabbing' : 'grab',
-              userSelect: isReviewMouseDown ? 'none' : 'auto',
+              userSelect: isReviewMouseDown ? 'none' : 'auto', WebkitUserSelect: isReviewMouseDown ? 'none' : 'auto',
             }}
           >
             {/* Left Sliding Icon – shows strictly on manual left scroll/swipe/drag */}
@@ -792,6 +839,24 @@ const TestimonialsPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* ── Written reviews (added in Admin → Testimonials) ── */}
+      {written.length > 0 && (
+        <section id="written-reviews" className="section written-reviews">
+          <div className="container">
+            <div style={{ textAlign: 'center', marginBottom: '2.25rem' }}>
+              <div className="badge badge-purple" style={{ marginBottom: '0.75rem', display: 'inline-flex' }}>Patient Reviews</div>
+              <h2 className="section-title">In Our Patients’ Words</h2>
+              <p style={{ color: 'var(--gray-600)', maxWidth: '600px', margin: '0.5rem auto 0' }}>
+                Reviews our patients wrote about their treatment at Kayal Dental Care.
+              </p>
+            </div>
+            <div className="written-reviews__grid">
+              {written.map(t => <WrittenReview key={t._id} t={t} />)}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── CTA Section ── */}
       <section className="about-cta">

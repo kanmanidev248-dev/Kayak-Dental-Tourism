@@ -20,7 +20,9 @@ import {
   ChevronRight
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
-import { feedbackAPI } from '@/lib/api';
+import { feedbackAPI, testimonialsAPI } from '@/lib/api';
+import { testimonialVideoUrl } from '@/lib/testimonialVideo';
+import type { Testimonial } from '@/lib/types';
 import { getPublishedVideos, getVideoBlobUrl } from '@/lib/videoStorage';
 import '@/styles/DentalTourismPage.css';
 
@@ -146,17 +148,24 @@ const DentalTourismPage: React.FC = () => {
         console.warn('Local published videos check:', err);
       }
 
-      const combined = [...userVideos, ...STATIC_VIDEO_TESTIMONIALS];
-      setVideoTestimonials(prev => {
-        if (
-          prev.length === combined.length &&
-          prev[0]?.id === combined[0]?.id &&
-          prev[0]?.videoUrl === combined[0]?.videoUrl
-        ) {
-          return prev;
+      // 3. Video testimonials added in Admin → Testimonials.
+      try {
+        const r = await testimonialsAPI.getAll();
+        const list: Testimonial[] = Array.isArray(r.data?.data) ? r.data.data : [];
+        const seenSrc = new Set(userVideos.map(v => v.videoUrl));
+        for (const t of list) {
+          const src = testimonialVideoUrl(t);
+          if (!src || seenSrc.has(src)) continue;
+          seenSrc.add(src);
+          userVideos.push({ id: 't_' + t._id, name: t.patientName, country: 'International Patient', tag: 'Dental Tourism Review', videoUrl: src });
         }
-        return combined;
-      });
+      } catch (err) {
+        console.warn('Admin video testimonials could not be loaded:', err);
+      }
+
+      const combined = [...userVideos, ...STATIC_VIDEO_TESTIMONIALS];
+      const key = (l: VideoTestimonial[]) => l.map(v => `${v.id}|${v.videoUrl}`).join(',');
+      setVideoTestimonials(prev => (key(prev) === key(combined) ? prev : combined));
     } catch (err) {
       console.error('Failed to load published videos:', err);
       setVideoTestimonials(STATIC_VIDEO_TESTIMONIALS);
@@ -557,7 +566,7 @@ const DentalTourismPage: React.FC = () => {
             onTouchEnd={handleTouchEnd}
             style={{
               cursor: isMouseDown ? 'grabbing' : 'grab',
-              userSelect: isMouseDown ? 'none' : 'auto',
+              userSelect: isMouseDown ? 'none' : 'auto', WebkitUserSelect: isMouseDown ? 'none' : 'auto',
             }}
           >
             {/* Left Sliding Icon – shows strictly on manual left scroll/swipe/drag */}

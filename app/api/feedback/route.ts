@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** Public: a visitor sends feedback (optionally with a previously uploaded video). */
+/** Public: a visitor sends feedback with a video they uploaded first (POST /api/appointments/upload). */
 export async function POST(req: Request) {
   const limited = publicWriteLimiter(req);
   if (limited) return limited;
@@ -38,8 +38,10 @@ export async function POST(req: Request) {
     if (!isValidEmail(email)) errors.push('Please enter a valid email address.');
     if (phone && !isValidPhone(phone)) errors.push('Please enter a valid phone number.');
     if (message.length < 5) errors.push('Please enter a message of at least 5 characters.');
-    // Videos must have been uploaded through our own upload endpoint (DB media, local uploads or Cloudinary).
-    if (videoUrl && !/^(\/api\/media\/\d+\/[a-f0-9]+|https?:\/\/\S+)$/i.test(videoUrl)) errors.push('Invalid video link.');
+    // A feedback video is required. It must have been uploaded through our own upload endpoint
+    // (DB media, local uploads or Cloudinary) before the message is sent.
+    if (!videoUrl) errors.push('Please upload a feedback video.');
+    else if (!/^(\/api\/media\/\d+\/[a-f0-9]+|https?:\/\/\S+)$/i.test(videoUrl)) errors.push('Invalid video link.');
     if (errors.length) return badRequest(errors[0], errors);
 
     const item = await feedbackStore.create({

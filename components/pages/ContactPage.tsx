@@ -4,7 +4,6 @@ import React, { useState, useRef } from 'react';
 import { MapPin, Phone, Mail, Clock, Send, CheckCircle, Video, X, Star, Loader2, CheckCircle2, ExternalLink, Globe } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { appointmentsAPI, feedbackAPI } from '@/lib/api';
-import { saveVideoBlob } from '@/lib/videoStorage';
 import {
   COUNTRY_PHONE_LIST,
   getCountryConfig,
@@ -52,7 +51,11 @@ const ContactPage: React.FC = () => {
   const [uploadStatus, setUploadStatus] = useState<string>('');
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
   const [isUploadingVideo, setIsUploadingVideo] = useState<boolean>(false);
+  const [videoUploadFailed, setVideoUploadFailed] = useState<boolean>(false);
+  // The upload in progress (cleared when it finishes) and a counter that makes the result of an
+  // upload for a video the visitor has since removed or replaced be ignored.
   const videoUploadPromiseRef = useRef<Promise<string | null> | null>(null);
+  const uploadIdRef = useRef(0);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   const countryConfig = getCountryConfig(selectedCountry);
@@ -125,6 +128,8 @@ const ContactPage: React.FC = () => {
     if (!form.message.trim()) e.message = 'Message is required (at least 5 characters).';
     else if (form.message.trim().length < 5) e.message = 'Please provide more details in your message.';
 
+    if (!videoFile) e.video = 'Please upload a feedback video.';
+
     return e;
   };
 
@@ -135,7 +140,8 @@ const ContactPage: React.FC = () => {
     validatePhoneNumber(form.phone, selectedCountry).isValid &&
     form.email.trim().length > 0 &&
     validateEmail(form.email).isValid &&
-    form.message.trim().length >= 5
+    form.message.trim().length >= 5 &&
+    !!videoFile
   );
 
   const validateSingleField = (name: string, value: string, country = selectedCountry) => {
@@ -155,46 +161,59 @@ const ContactPage: React.FC = () => {
     }
   };
 
+  /**
+   * Upload the chosen video to the server. Resolves to its URL, or null when the upload failed:
+   * the reason is then shown under the video with a "Try again" button. The video is required,
+   * so the message is only sent once this has succeeded.
+   */
   const startVideoPreUpload = (file: File): Promise<string | null> => {
+    const uploadId = ++uploadIdRef.current;
+    const isCurrent = () => uploadIdRef.current === uploadId;
     setIsUploadingVideo(true);
-    setUploadProgress(5);
+    setVideoUploadFailed(false);
+    setVideoError(null);
+    setUploadProgress(0);
     setUploadStatus('Uploading video...');
 
     const p = (async () => {
       try {
         const fd = new FormData();
         fd.append('files', file);
-
-        // Upload with timeout race (25s max)
-        const uploadCall = appointmentsAPI.uploadAttachments(fd, (percent) => {
-          setUploadProgress(percent);
-          if (percent < 100) {
-            setUploadStatus(`Uploading video (${percent}%)...`);
-          } else {
-            setUploadStatus('Processing video...');
-          }
+        const res = await appointmentsAPI.uploadAttachments(fd, (percent) => {
+          if (!isCurrent()) return;
+          // Hold at 99% until the server has stored the file.
+          setUploadProgress(Math.min(percent, 99));
+          setUploadStatus(percent < 100 ? `Uploading video (${percent}%)...` : 'Saving video...');
         });
-
-        const timeoutCall = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Upload timeout fallback')), 25000)
-        );
-
-        const uploadRes: any = await Promise.race([uploadCall, timeoutCall]);
-        if (uploadRes.data?.files?.[0]?.url) {
-          const url = uploadRes.data.files[0].url;
+        const url: string | undefined = res.data?.files?.[0]?.url;
+        if (!url) throw new Error('The server did not return a link for the video.');
+        if (isCurrent()) {
           setUploadedVideoUrl(url);
           setUploadProgress(100);
-          setUploadStatus('Video ready!');
-          return url;
+          setUploadStatus('Video uploaded');
         }
-      } catch (err) {
-        console.warn('Background video upload note (local IndexedDB backup active):', err);
-        setUploadProgress(100);
-        setUploadStatus('Video ready!');
+        return isCurrent() ? url : null;
+      } catch (err: any) {
+        if (isCurrent()) {
+          setVideoUploadFailed(true);
+          setUploadProgress(0);
+          setUploadStatus('');
+          setVideoError(
+            typeof navigator !== 'undefined' && !navigator.onLine
+              ? 'You seem to be offline, so the video could not be uploaded. Check your connection and tap "Try again".'
+              : err?.response?.data?.message ||
+                  (err?.response?.status === 413
+                    ? 'This video is too large to upload. Please choose a shorter or smaller video.'
+                    : 'The video could not be uploaded. Please tap "Try again", or choose a smaller video.')
+          );
+        }
+        return null;
       } finally {
-        setIsUploadingVideo(false);
+        if (isCurrent()) {
+          setIsUploadingVideo(false);
+          videoUploadPromiseRef.current = null;
+        }
       }
-      return null;
     })();
 
     videoUploadPromiseRef.current = p;
@@ -227,8 +246,10 @@ const ContactPage: React.FC = () => {
     const objUrl = URL.createObjectURL(file);
     setVideoPreviewUrl(objUrl);
     setUploadedVideoUrl(null);
+    setVideoThumbnail(null);
+    setErrors(p => ({ ...p, video: '' }));
 
-    // Immediately start pre-upload in background while user fills the form!
+    // Start uploading straight away, while the visitor fills in the rest of the form.
     startVideoPreUpload(file);
 
     // Try to auto-generate thumbnail poster
@@ -253,8 +274,10 @@ const ContactPage: React.FC = () => {
     setVideoError(null);
     setUploadedVideoUrl(null);
     setIsUploadingVideo(false);
+    setVideoUploadFailed(false);
     setUploadProgress(0);
     setUploadStatus('');
+    uploadIdRef.current++; // ignore the result of an upload still running
     videoUploadPromiseRef.current = null;
     if (videoInputRef.current) {
       videoInputRef.current.value = '';
@@ -263,9 +286,9 @@ const ContactPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTouched({ name: true, phone: true, email: true, message: true });
+    setTouched({ name: true, phone: true, email: true, message: true, video: true });
     const errs = validateAll();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+    if (Object.keys(errs).length || !videoFile) { setErrors(errs); return; }
     setErrors(prev => ({ ...prev, submit: '' }));
     setLoading(true);
 
@@ -273,51 +296,29 @@ const ContactPage: React.FC = () => {
     const fullPhone = phoneResult.formatted || `${countryConfig.code} ${form.phone.trim()}`;
 
     try {
-      // 1. If video attached, save it in IndexedDB and reuse pre-uploaded URL
-      let videoKey: string | undefined = undefined;
-      let finalUploadedVideoUrl: string | undefined = uploadedVideoUrl || undefined;
-
-      if (videoFile) {
-        videoKey = 'vid_' + Date.now();
-        await saveVideoBlob(videoKey, videoFile);
-
-        // If background upload is still in progress, wait for it with timeout
-        if (!finalUploadedVideoUrl && videoUploadPromiseRef.current) {
-          try {
-            setUploadStatus('Finalizing video...');
-            const resUrl = await videoUploadPromiseRef.current;
-            if (resUrl) finalUploadedVideoUrl = resUrl;
-          } catch {
-            // fallback
-          }
-        } else if (!finalUploadedVideoUrl) {
-          try {
-            const resUrl = await startVideoPreUpload(videoFile);
-            if (resUrl) finalUploadedVideoUrl = resUrl;
-          } catch {
-            // fallback
-          }
-        }
+      // 1. The video is required: wait for the upload that is running, or try once more if it failed.
+      let videoUrl = uploadedVideoUrl;
+      if (!videoUrl && videoUploadPromiseRef.current) videoUrl = await videoUploadPromiseRef.current;
+      if (!videoUrl) videoUrl = await startVideoPreUpload(videoFile);
+      if (!videoUrl) {
+        setErrors(prev => ({
+          ...prev,
+          submit: 'Your video could not be uploaded, so the message has not been sent yet. Please try again, choose a smaller video, or reach us on WhatsApp.',
+        }));
+        return;
       }
 
-
-      // 3. Cache feedback message to local storage for Admin Feedback Page
+      // 2. The message, with the link to the uploaded video.
       const newFeedback = {
-        _id: 'fb_' + Date.now(),
         name: form.name,
         phone: fullPhone,
         email: form.email,
         subject: form.subject || 'General Inquiry',
         message: form.message,
         rating: rating > 0 ? rating : 5,
-        status: 'unread',
-        createdAt: new Date().toISOString(),
-        hasVideo: !!videoFile,
-        videoKey: videoKey,
-        videoUrl: finalUploadedVideoUrl || uploadedVideoUrl || undefined,
-        videoName: videoFile?.name,
-        videoSize: videoFile ? (videoFile.size / (1024 * 1024)).toFixed(1) + ' MB' : undefined,
-        isPublishedToTestimonials: false,
+        videoUrl,
+        videoName: videoFile.name,
+        videoSize: (videoFile.size / (1024 * 1024)).toFixed(1) + ' MB',
       };
       // 3. Send to the backend. Only show "sent" if the clinic actually received the message.
       try {
@@ -689,7 +690,7 @@ const ContactPage: React.FC = () => {
                       <label className="form-label" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <Video size={15} color="#451271" />
-                          <span>Feedback Video <span style={{ fontSize: '0.8rem', color: 'var(--gray-500)', fontWeight: 'normal' }}>(Optional)</span></span>
+                          <span>Feedback Video *</span>
                         </span>
                         <span style={{ fontSize: '0.74rem', color: '#0ea5e9', fontWeight: 600 }}>Any video from your phone or camera (up to 100 MB)</span>
                       </label>
@@ -703,10 +704,14 @@ const ContactPage: React.FC = () => {
                       />
 
                       {!videoPreviewUrl ? (
-                        <div
+                        <button
+                          type="button"
                           onClick={() => videoInputRef.current?.click()}
+                          aria-describedby={errors.video ? 'contact-video-error' : undefined}
                           style={{
-                            border: '2px dashed #cbd5e1',
+                            width: '100%',
+                            font: 'inherit',
+                            border: `2px dashed ${errors.video && touched.video ? '#ef4444' : '#cbd5e1'}`,
                             borderRadius: '12px',
                             padding: '1.25rem 1rem',
                             textAlign: 'center',
@@ -723,7 +728,7 @@ const ContactPage: React.FC = () => {
                             e.currentTarget.style.background = '#f0fdfa';
                           }}
                           onMouseLeave={e => {
-                            e.currentTarget.style.borderColor = '#cbd5e1';
+                            e.currentTarget.style.borderColor = errors.video && touched.video ? '#ef4444' : '#cbd5e1';
                             e.currentTarget.style.background = '#f8fafc';
                           }}
                         >
@@ -736,7 +741,7 @@ const ContactPage: React.FC = () => {
                               Share your smile review or experience video with our doctors
                             </p>
                           </div>
-                        </div>
+                        </button>
                       ) : (
                         <div style={{
                           border: '1.5px solid #24E0E1',
@@ -760,6 +765,7 @@ const ContactPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={handleRemoveVideo}
+                              disabled={loading}
                               style={{
                                 background: '#fee2e2',
                                 color: '#ef4444',
@@ -832,7 +838,32 @@ const ContactPage: React.FC = () => {
                           </div>
 
                           {/* Live Video Upload Progress Indicator */}
-                          {videoFile && (
+                          {videoFile && videoUploadFailed && !isUploadingVideo && (
+                            <div role="alert" style={{
+                              marginTop: '0.75rem',
+                              background: '#fef2f2',
+                              border: '1.5px solid #fecaca',
+                              borderRadius: '10px',
+                              padding: '0.85rem 1rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: '0.6rem',
+                            }}>
+                              <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#b91c1c' }}>Video not uploaded</span>
+                              <button
+                                type="button"
+                                className="btn btn-purple"
+                                style={{ padding: '0.45rem 1rem', fontSize: '0.82rem' }}
+                                onClick={() => startVideoPreUpload(videoFile)}
+                                disabled={loading}
+                              >
+                                Try again
+                              </button>
+                            </div>
+                          )}
+                          {videoFile && !videoUploadFailed && (
                             <div style={{
                               marginTop: '0.75rem',
                               background: '#ffffff',
@@ -876,7 +907,11 @@ const ContactPage: React.FC = () => {
                         </div>
                       )}
 
-                      {videoError && <span className="form-error" style={{ marginTop: '0.35rem', display: 'block' }}>{videoError}</span>}
+                      {(videoError || (touched.video && errors.video)) && (
+                        <span id="contact-video-error" className="form-error" style={{ marginTop: '0.35rem', display: 'block' }}>
+                          {videoError || errors.video}
+                        </span>
+                      )}
                     </div>
 
                     {errors.submit && (
@@ -902,7 +937,7 @@ const ContactPage: React.FC = () => {
                       {loading ? (
                         <>
                           <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
-                          <span>{videoFile ? `Uploading Video (${uploadProgress}%)...` : 'Sending Message...'}</span>
+                          <span>{videoFile && !uploadedVideoUrl ? `Uploading Video (${uploadProgress}%)...` : 'Sending Message...'}</span>
                         </>
                       ) : (
                         <>
@@ -914,7 +949,7 @@ const ContactPage: React.FC = () => {
 
                     {!isFormValid && !loading && (
                       <p style={{ margin: '0.45rem 0 0', fontSize: '0.78rem', color: '#9333ea', textAlign: 'center', fontWeight: 500 }}>
-                        * Please fill in the required fields (Name, Phone, Email and Message) to send your message.
+                        * Please fill in the required fields (Name, Phone, Email, Message and Feedback Video) to send your message.
                       </p>
                     )}
                   </form>

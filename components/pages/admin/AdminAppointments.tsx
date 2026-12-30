@@ -943,7 +943,7 @@ const AdminAppointments: React.FC = () => {
             position: 'fixed',
             inset: 0,
             background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
+            backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1461,7 +1461,7 @@ const AdminAppointments: React.FC = () => {
             position: 'fixed',
             inset: 0,
             background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
+            backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1592,7 +1592,7 @@ const AdminAppointments: React.FC = () => {
       {/* Consultation note dialog: "Send Plan" (treatment plan) or "Close" (reason) */}
       {noteModal && (
         <div className="modal-overlay"
-          style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2100, padding: '1rem' }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2100, padding: '1rem' }}
           onClick={() => setNoteModal(null)}
         >
           <div
@@ -1694,7 +1694,7 @@ const AdminAppointments: React.FC = () => {
             position: 'fixed',
             inset: 0,
             background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
+            backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1807,7 +1807,7 @@ const AdminAppointments: React.FC = () => {
             position: 'fixed',
             inset: 0,
             background: 'rgba(0, 0, 0, 0.92)',
-            backdropFilter: 'blur(8px)',
+            backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
