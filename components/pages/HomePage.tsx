@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { videoPoster } from '@/lib/siteVideos';
 import { usePatientVideos } from '@/lib/usePatientVideos';
+import ReviewQuote from '@/components/ReviewQuote/ReviewQuote';
 import {
   ArrowRight, Globe, Target, Heart, Sparkles, Award, ShieldCheck, ChevronLeft, ChevronRight, BookOpen, Eye
 } from 'lucide-react';
@@ -155,6 +156,8 @@ const HomePage: React.FC = () => {
   const [activeTestimonialIdx, setActiveTestimonialIdx] = useState(0);
   const [isTestimonialHovered, setIsTestimonialHovered] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const [readingCount, setReadingCount] = useState(0); // reviews opened with "Read more"
+  const onQuoteToggle = (open: boolean) => setReadingCount((n) => Math.max(0, n + (open ? 1 : -1)));
   const [testTouchStart, setTestTouchStart] = useState<number | null>(null);
   const [testTouchEnd, setTestTouchEnd] = useState<number | null>(null);
   const [isMobileScreen, setIsMobileScreen] = useState(false);
@@ -228,12 +231,12 @@ const HomePage: React.FC = () => {
 
   // Auto-scroll for Testimonial Videos (pauses on hover or video play)
   useEffect(() => {
-    if (isTestimonialHovered || isPlayingVideo || homeVideos.length <= 1) return;
+    if (isTestimonialHovered || isPlayingVideo || readingCount > 0 || homeVideos.length <= 1) return;
     const timer = setInterval(() => {
       setActiveTestimonialIdx(prev => (prev + 1) % videoCount);
     }, 4500);
     return () => clearInterval(timer);
-  }, [isTestimonialHovered, isPlayingVideo, homeVideos.length, videoCount]);
+  }, [isTestimonialHovered, isPlayingVideo, readingCount, homeVideos.length, videoCount]);
 
 
   return (
@@ -712,6 +715,7 @@ const HomePage: React.FC = () => {
                             </span>
                           )}
                         </div>
+                        <ReviewQuote message={item.message} tone="dark" onToggle={onQuoteToggle} />
                         <div>
                           <div style={{ fontFamily: 'Comfortaa', fontWeight: 700, color: '#ffffff', fontSize: '0.95rem' }}>
                             {item.name}

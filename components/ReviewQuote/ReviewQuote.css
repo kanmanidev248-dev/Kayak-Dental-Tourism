@@ -1,0 +1,54 @@
+/* A patient's written review under their video (Home, Testimonials, Dental Tourism). */
+.review-quote {
+  margin: 0 0 0.65rem;
+  min-width: 0;
+}
+
+.review-quote__text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  font-style: italic;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--review-lines, 3);
+  line-clamp: var(--review-lines, 3);
+  overflow: hidden;
+}
+
+.review-quote__text.is-open {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+.review-quote--light .review-quote__text { color: var(--gray-600, #4b5563); }
+.review-quote--dark .review-quote__text { color: rgba(255, 255, 255, 0.88); }
+
+/* A text link, not a button: the site-wide small-screen button rule (index.css) adds side padding with !important. */
+.review-quote .review-quote__more {
+  margin: 0.3rem 0 0;
+  padding: 0.2rem 0 !important;
+  width: auto;
+  min-height: 28px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.review-quote--light .review-quote__more { color: #451271; }
+.review-quote--dark .review-quote__more { color: #24E0E1; }
+
+.review-quote__more:focus-visible {
+  outline: 2px solid #24E0E1;
+  outline-offset: 2px;
+  border-radius: 4px;
+}

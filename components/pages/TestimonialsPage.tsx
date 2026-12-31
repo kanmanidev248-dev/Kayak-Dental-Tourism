@@ -4,8 +4,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { videoPoster } from '@/lib/siteVideos';
-import { Star, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Star, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Smile, HeartHandshake } from 'lucide-react';
 import { usePatientVideos } from '@/lib/usePatientVideos';
+import ReviewQuote from '@/components/ReviewQuote/ReviewQuote';
 import '@/styles/DentalTourismPage.css';
 
 const TestimonialsPage: React.FC = () => {
@@ -21,6 +22,8 @@ const TestimonialsPage: React.FC = () => {
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const [readingCount, setReadingCount] = useState(0); // reviews opened with "Read more"
+  const onQuoteToggle = (open: boolean) => setReadingCount((n) => Math.max(0, n + (open ? 1 : -1)));
   const [cardsPerView, setCardsPerView] = useState(3);
 
   useEffect(() => {
@@ -159,12 +162,12 @@ const TestimonialsPage: React.FC = () => {
 
   // Auto-scroll (pauses on hover or while a video plays); only when there are more videos than fit.
   useEffect(() => {
-    if (isHovered || isPlayingVideo || videoList.length <= cardsPerView) return;
+    if (isHovered || isPlayingVideo || readingCount > 0 || videoList.length <= cardsPerView) return;
     const timer = setInterval(() => {
       setActiveVideoIdx((prev) => (prev % videoList.length + 1) % videoList.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, [isHovered, isPlayingVideo, videoList.length, cardsPerView]);
+  }, [isHovered, isPlayingVideo, readingCount, videoList.length, cardsPerView]);
 
   return (
     <div style={{ paddingTop: '70px' }}>
@@ -289,7 +292,9 @@ const TestimonialsPage: React.FC = () => {
                           )}
                         </div>
 
-                        <div>
+                        <ReviewQuote message={v.message} onToggle={onQuoteToggle} />
+
+                        <div className="testimonials-page__card-person">
                           <div className="testimonials-page__card-name">{v.name}</div>
                           <div className="testimonials-page__card-location">
                             <CheckCircle2 size={12} color="#25D366" /> Verified Patient
@@ -323,34 +328,37 @@ const TestimonialsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ── Dedicated Patient Feedback & Stats Section (Right after Reviews) ── */}
-      <section id="feedback" className="section" style={{ background: 'linear-gradient(135deg, #350d58 0%, #451271 50%, #240840 100%)', padding: '3.5rem 0', color: '#ffffff' }}>
+      {/* ── Patient Feedback stats: three small cards on a light background (the CTA below is purple) ── */}
+      <section id="feedback" className="section testimonials-stats-section">
         <div className="container" style={{ maxWidth: '1000px', margin: '0 auto', textAlign: 'center' }}>
-          <div style={{ marginBottom: '2.5rem' }}>
-            <div className="badge badge-white" style={{ marginBottom: '0.75rem', display: 'inline-flex' }}>Patient Feedback</div>
-            <h2 className="section-title text-white" style={{ color: '#ffffff', margin: '0 auto 0.5rem auto', textAlign: 'center' }}>
+          <div style={{ marginBottom: '2.25rem' }}>
+            <div className="badge badge-purple" style={{ marginBottom: '0.75rem', display: 'inline-flex' }}>Patient Feedback</div>
+            <h2 className="section-title" style={{ margin: '0 auto 0.5rem auto', textAlign: 'center' }}>
               Trusted Quality &amp; <span style={{ whiteSpace: 'nowrap' }}>Patient Satisfaction</span>
             </h2>
-            <p style={{ color: 'rgba(255,255,255,0.85)', maxWidth: '620px', margin: '0.5rem auto 0', fontSize: '0.95rem' }}>
+            <p style={{ color: 'var(--gray-600)', maxWidth: '620px', margin: '0.5rem auto 0', fontSize: '0.95rem' }}>
               Our commitment to painless treatments and world-class dental care reflects in every smile we create.
             </p>
           </div>
 
           <div className="testimonials-stats-row">
-            <div className="testimonials-stat-col">
+            <div className="testimonials-stat-card">
+              <span className="testimonials-stat-icon" aria-hidden="true"><Star /></span>
               <div className="testimonials-stat-num">{avg}</div>
-              <div className="testimonials-stat-stars">
-                {[1, 2, 3, 4, 5].map(i => <Star key={i} size={15} fill="#24E0E1" color="#24E0E1" />)}
+              <div className="testimonials-stat-stars" aria-label={`${avg} out of 5 stars`}>
+                {[1, 2, 3, 4, 5].map(i => <Star key={i} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />)}
               </div>
               <div className="testimonials-stat-label">Average Patient Rating</div>
             </div>
 
-            <div className="testimonials-stat-col">
+            <div className="testimonials-stat-card">
+              <span className="testimonials-stat-icon" aria-hidden="true"><Smile /></span>
               <div className="testimonials-stat-num">5,000+</div>
               <div className="testimonials-stat-label">Happy Smiles Transformed</div>
             </div>
 
-            <div className="testimonials-stat-col">
+            <div className="testimonials-stat-card">
+              <span className="testimonials-stat-icon" aria-hidden="true"><HeartHandshake /></span>
               <div className="testimonials-stat-num">100%</div>
               <div className="testimonials-stat-label">Pain-free &amp; Gentle Care</div>
             </div>

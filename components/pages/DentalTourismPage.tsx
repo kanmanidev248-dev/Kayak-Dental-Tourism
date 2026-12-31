@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { usePatientVideos } from '@/lib/usePatientVideos';
+import ReviewQuote from '@/components/ReviewQuote/ReviewQuote';
 import '@/styles/DentalTourismPage.css';
 
 const costData = [
@@ -55,6 +56,8 @@ const DentalTourismPage: React.FC = () => {
   const videoTestimonials = patientVideos ?? [];
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [readingCount, setReadingCount] = useState(0); // reviews opened with "Read more"
+  const onQuoteToggle = (open: boolean) => setReadingCount((n) => Math.max(0, n + (open ? 1 : -1)));
   const [visibleCount, setVisibleCount] = useState(3);
 
   useEffect(() => {
@@ -221,12 +224,12 @@ const DentalTourismPage: React.FC = () => {
 
   // Auto sliding option every 3.5 seconds
   useEffect(() => {
-    if (isHovered || maxSlide <= 0) return;
+    if (isHovered || readingCount > 0 || maxSlide <= 0) return;
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev >= maxSlide ? 0 : prev + 1));
     }, 3500);
     return () => clearInterval(timer);
-  }, [isHovered, maxSlide]);
+  }, [isHovered, readingCount, maxSlide]);
 
   return (
     <div className="dental-tourism-page">
@@ -506,6 +509,7 @@ const DentalTourismPage: React.FC = () => {
                           />
                       </div>
                       <div className="video-slider-meta">
+                        <ReviewQuote message={v.message} onToggle={onQuoteToggle} />
                         <span className="video-slider-name">{v.name} · Verified Patient</span>
                         {v.subject && <span className="video-slider-tag">{v.subject}</span>}
                       </div>
