@@ -254,7 +254,25 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  min-width: 0;
+  overflow-wrap: anywhere; /* long names, emails and notes wrap inside the card */
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* The name side shrinks and wraps; the status on the right keeps its size
+   (and drops below the name when there is no room). */
+.admin-mobile-card__header {
+  flex-wrap: wrap;
+}
+
+.admin-mobile-card__header > :first-child {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.admin-mobile-card__header > :last-child:not(:first-child) {
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 
 .admin-mobile-card:hover {
@@ -300,6 +318,8 @@
 .admin-mobile-card__contact-chip {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
   gap: 0.35rem;
   padding: 0.35rem 0.65rem;
   border-radius: 8px;
@@ -309,6 +329,14 @@
   font-size: 0.8rem;
   font-weight: 500;
   text-decoration: none;
+}
+
+.admin-mobile-card__contact-chip svg {
+  flex-shrink: 0;
+}
+
+.admin-mobile-card__contact-chip span {
+  min-width: 0;
 }
 
 .admin-mobile-card__contact-chip:hover {
@@ -328,6 +356,7 @@
 
 .admin-mobile-card__footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;

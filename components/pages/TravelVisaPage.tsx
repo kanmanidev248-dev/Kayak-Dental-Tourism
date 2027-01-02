@@ -65,7 +65,7 @@ const TravelVisaPage: React.FC = () => {
               </div>
               <h3>Application Process</h3>
               <ul>
-                <li>Apply online at indianvisaonline.gov.in</li>
+                <li>Apply online at indianvisaonline<wbr />.gov.in</li>
                 <li>Upload required documents</li>
                 <li>Pay the application fees</li>
                 <li>Receive your e-visa via email</li>

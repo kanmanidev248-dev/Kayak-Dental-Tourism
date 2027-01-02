@@ -77,7 +77,9 @@ export const readDoctorBody = (body: any, partial: boolean) => {
   if (!partial || has('specialization')) data.specialization = cleanStr(body.specialization, 150);
   if (!partial || has('description')) data.description = cleanStr(body.description, 3000);
   if (!partial || has('experience')) {
-    const exp = parseInt(body.experience ?? '0', 10);
+    // Left empty in the form → 0 years (not shown on the website).
+    const rawExp = String(body.experience ?? '').trim();
+    const exp = rawExp === '' ? 0 : parseInt(rawExp, 10);
     if (isNaN(exp) || exp < 0 || exp > 70) errors.push('Experience must be between 0 and 70 years.');
     data.experience = isNaN(exp) ? 0 : exp;
   }

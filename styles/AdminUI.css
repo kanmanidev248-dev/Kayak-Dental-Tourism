@@ -251,21 +251,6 @@ input[type="file"].admin-input { height: auto; padding: 0.5rem; font-size: 0.82r
   color: #b91c1c;
   font-size: 0.85rem;
 }
-.admin-day-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.admin-day-picker button {
-  height: 34px;
-  min-width: 52px;
-  padding: 0 0.7rem;
-  border-radius: 8px;
-  border: 1.5px solid #e5e7eb;
-  background: #fff;
-  color: #4b5563;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.admin-day-picker button[aria-pressed="true"] { background: #451271; border-color: #451271; color: #fff; }
 .admin-image-row { display: flex; align-items: center; gap: 0.75rem; }
 .admin-image-preview { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 1px solid #e5e7eb; flex-shrink: 0; }
 

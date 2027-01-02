@@ -62,7 +62,6 @@ export const legacyConsultationStatus = (s: string): Status =>
     (VALID_STATUSES.includes(s as Status) ? (s as Status) : 'new'));
 
 export const ANY_DOCTOR = 'Any Available Doctor';
-export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export interface AppointmentItem {
   id: number;
@@ -131,7 +130,6 @@ export const slotKey = (t: string) => t.replace(/\s+/g, ' ').trim().toUpperCase(
 /** Bookings without a concrete clock time (e.g. online consultation requests) never conflict. */
 export const isClockSlot = (t: string) => /^\d{1,2}:\d{2}\s?(AM|PM)?$/i.test(t.trim());
 export const dayKey = (iso: string) => (iso || '').slice(0, 10);
-export const weekdayOf = (dateStr: string) => WEEKDAYS[new Date(`${dateStr}T00:00:00.000Z`).getUTCDay()];
 
 /**
  * Which clock slots are full for `doctorName` on `dateStr`?

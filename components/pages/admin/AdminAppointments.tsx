@@ -616,7 +616,7 @@ const AdminAppointments: React.FC = () => {
                         </td>
                         <td style={{ padding: '0.875rem 1rem', color: 'var(--gray-600)' }}>
                           <div>{appt.phone}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--gray-400)' }}>{appt.email}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--gray-400)', overflowWrap: 'anywhere', maxWidth: '240px' }}>{appt.email}</div>
                         </td>
                         <td style={{ padding: '0.875rem 1rem', color: 'var(--gray-600)' }}>
                           <div style={{ fontWeight: 600, color: 'var(--gray-700)' }}>{appt.serviceName || 'Consultation'}</div>
@@ -967,8 +967,8 @@ const AdminAppointments: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
-              <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+              <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                   <TypeBadge type={bookingTypeOf(selectedAppt)} />
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0.2rem 0.6rem', borderRadius: '50px', background: '#e0e7ff', color: '#4338ca', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.4rem' }}>
@@ -1004,24 +1004,24 @@ const AdminAppointments: React.FC = () => {
 
             {/* Contact info grid */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: '12px', marginBottom: '1.5rem', border: '1px solid #e2e8f0' }}>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, display: 'block' }}>Phone / WhatsApp</span>
                 <a
                   href={`https://wa.me/${selectedAppt.phone.replace(/[^0-9]/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0284c7', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}
+                  style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0284c7', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px', maxWidth: '100%', overflowWrap: 'anywhere' }}
                 >
-                  <Phone size={14} /> {selectedAppt.phone} ↗
+                  <Phone size={14} style={{ flexShrink: 0 }} /> <span style={{ minWidth: 0 }}>{selectedAppt.phone} ↗</span>
                 </a>
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, display: 'block' }}>Email Address</span>
                 <a
                   href={`mailto:${selectedAppt.email}`}
-                  style={{ fontSize: '0.9rem', fontWeight: 600, color: '#334155', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}
+                  style={{ fontSize: '0.9rem', fontWeight: 600, color: '#334155', textDecoration: 'none', display: 'inline-flex', alignItems: 'flex-start', gap: '6px', marginTop: '2px', maxWidth: '100%', overflowWrap: 'anywhere' }}
                 >
-                  <Mail size={14} /> {selectedAppt.email}
+                  <Mail size={14} style={{ flexShrink: 0, marginTop: '3px' }} /> <span style={{ minWidth: 0 }}>{selectedAppt.email}</span>
                 </a>
                 <button
                   type="button"
@@ -1032,7 +1032,7 @@ const AdminAppointments: React.FC = () => {
                   <Send size={12} /> Resend email
                 </button>
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, display: 'block' }}>Preferred Date / Slot</span>
                 <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#334155', display: 'block', marginTop: '2px' }}>
                   {new Date(selectedAppt.appointmentDate).toLocaleDateString()} ({selectedAppt.appointmentTime})
@@ -1046,7 +1046,7 @@ const AdminAppointments: React.FC = () => {
                 <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#1e293b', margin: 0 }}>
                   {bookingTypeOf(selectedAppt) === 'consultation' ? 'Consultation Status' : 'Appointment Status'}
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                <span style={{ fontSize: '0.75rem', color: '#64748b', minWidth: 0, overflowWrap: 'anywhere' }}>
                   Status change automatically sends notification email to {selectedAppt.email}
                 </span>
               </div>
@@ -1635,7 +1635,7 @@ const AdminAppointments: React.FC = () => {
             </div>
 
             <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 1rem', fontSize: '0.85rem', color: '#334155' }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 1rem', fontSize: '0.85rem', color: '#334155', overflowWrap: 'anywhere' }}>
                 <strong>Patient:</strong> {noteModal.appt.patientName} &bull; {noteModal.appt.email}
               </div>
               <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>

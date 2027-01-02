@@ -14,7 +14,6 @@ import {
   INITIAL_STATUS,
   isClockSlot,
   slotKey,
-  weekdayOf,
   type BookingType,
 } from '@/lib/server/content/appointments';
 
@@ -109,10 +108,6 @@ export async function POST(req: Request) {
       } else {
         doctorName = doc.name;
         doctorId = Number(doc.id) || null;
-        const days: string[] = doc.availability || [];
-        if (DATE_RE.test(dateStr) && isClockSlot(appointmentTime) && days.length && !days.includes(weekdayOf(dateStr))) {
-          errors.push(`${doc.name} is available on ${days.join(', ')}. Please choose another date.`);
-        }
       }
     }
 

@@ -9,14 +9,12 @@ import { apiError } from '@/lib/apiError';
 import { doctorsAPI } from '@/lib/api';
 import type { Doctor } from '@/lib/types';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const EMPTY = {
   name: '',
   qualification: '',
   specialization: '',
   experience: '',
   description: '',
-  availability: DAYS.slice(0, 6),
   status: 'active' as 'active' | 'inactive',
 };
 
@@ -63,7 +61,6 @@ const AdminDoctors: React.FC = () => {
       specialization: doc.specialization,
       experience: String(doc.experience ?? ''),
       description: doc.description,
-      availability: doc.availability?.length ? doc.availability : DAYS.slice(0, 6),
       status: doc.status,
     });
     setImage(null);
@@ -75,18 +72,11 @@ const AdminDoctors: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (form.availability.length === 0) {
-      setFormError('Select at least one available day.');
-      return;
-    }
     setSaving(true);
     setFormError('');
     try {
       const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => {
-        if (k === 'availability') (v as string[]).forEach((d) => fd.append('availability[]', d));
-        else fd.append(k, String(v));
-      });
+      Object.entries(form).forEach(([k, v]) => fd.append(k, String(v)));
       if (image) fd.append('image', image);
       if (editing) await doctorsAPI.update(editing._id, fd);
       else await doctorsAPI.create(fd);
@@ -129,12 +119,6 @@ const AdminDoctors: React.FC = () => {
     }
   };
 
-  const toggleDay = (day: string) =>
-    setForm((p) => ({
-      ...p,
-      availability: p.availability.includes(day) ? p.availability.filter((d) => d !== day) : [...p.availability, day],
-    }));
-
   const activeCount = doctors.filter((d) => d.status === 'active').length;
 
   return (
@@ -164,9 +148,6 @@ const AdminDoctors: React.FC = () => {
               <p className="admin-card__muted">
                 {[doc.qualification, Number(doc.experience) > 0 ? `${doc.experience} yrs experience` : ''].filter(Boolean).join(' · ')}
               </p>
-              <div className="admin-day-chips" aria-label="Available days">
-                {(doc.availability || []).map((d) => <span key={d} className="admin-day-chip">{d.slice(0, 3)}</span>)}
-              </div>
               <div className="admin-card__footer">
                 <StatusToggle active={doc.status === 'active'} busy={busyId === doc._id} label={doc.name} onChange={() => toggleStatus(doc)} />
                 <div className="admin-card__footer-actions">
@@ -219,15 +200,6 @@ const AdminDoctors: React.FC = () => {
             <Field label="Description" full>
               <textarea className="admin-input" rows={3} value={form.description} maxLength={3000}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
-            </Field>
-            <Field label="Available days" full hint="Patients can only book this doctor on the selected days.">
-              <div className="admin-day-picker">
-                {DAYS.map((d) => (
-                  <button key={d} type="button" aria-pressed={form.availability.includes(d)} onClick={() => toggleDay(d)}>
-                    {d.slice(0, 3)}
-                  </button>
-                ))}
-              </div>
             </Field>
             <Field label="Photo" hint="JPG, PNG or WEBP, up to 5MB.">
               <div className="admin-image-row">

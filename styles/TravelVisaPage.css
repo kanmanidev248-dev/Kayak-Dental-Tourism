@@ -98,6 +98,8 @@
   background: white;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
   border-top: 4px solid #24E0E1;
+  min-width: 0;
+  overflow-wrap: anywhere; /* long web addresses (e.g. indianvisaonline.gov.in) wrap inside the card */
 }
 
 .visa-step-card:hover {
